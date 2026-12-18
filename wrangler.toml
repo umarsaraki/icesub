@@ -1,0 +1,23 @@
+name = "icesub"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# lets worker.js import index.html as text
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "icesub"
+database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+
+[vars]
+APP_URL = "https://icesub.YOUR-SUBDOMAIN.workers.dev"
+
+# Secrets (set with: npx wrangler secret put NAME)
+#   SECRET       long random string (signs sessions, salts hashes)
+#   FLW_SECRET   Flutterwave secret key
+#   FLW_HASH     Flutterwave webhook secret hash
+#   ADMIN_KEY    long random string for admin API
