@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1a5c"><title>icesub</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--n:#0a1a5c;--p:#e6007e;--g:#f5b400;--bg:#f0f2fa;--ok:#12a150;--bad:#d92d20}
+body{background:var(--bg);color:var(--n);max-width:480px;margin:auto;min-height:100vh;padding-bottom:96px}
+button{cursor:pointer;border:0;font-weight:700;color:inherit;background:none}
+.logo{font-weight:900;font-size:34px;letter-spacing:-1.5px;line-height:1}.logo b{color:var(--p)}
+.tag{font-size:10px;font-weight:700;letter-spacing:.5px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 8px;background:linear-gradient(#fff,#f7e9f5)}
+.brand{display:flex;gap:10px;align-items:center}
+.bell{position:relative;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 4px 14px #0a1a5c22;font-size:20px}
+.bell i{position:absolute;top:-2px;right:-2px;background:var(--p);color:#fff;font:700 11px sans-serif;border-radius:9px;padding:2px 6px}
+.hero{background:linear-gradient(120deg,var(--n) 55%,#3b1b7a);color:#fff;padding:22px 18px 70px;border-top:4px solid var(--p);border-radius:0 0 34px 34px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-30px;width:190px;height:190px;border-radius:50%;background:radial-gradient(var(--p),transparent 70%);opacity:.5}
+.hero .gm{color:var(--g);font-weight:800;font-size:19px}.hero h1{font-size:30px;margin:4px 0}.hero p{font-size:13px;opacity:.85}
+.wal{margin:-52px 14px 0;background:linear-gradient(135deg,var(--n),#1d2f93 60%,#7a1a8c);color:#fff;border-radius:26px;padding:18px;box-shadow:0 14px 30px #0a1a5c44;position:relative;z-index:2;border:2px solid #ffffff33}
+.wal .t{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.wal .big{font-size:36px;font-weight:900;text-align:center;margin:6px 0 12px}
+.eye{width:38px;height:38px;border-radius:50%;background:#ffffff26;color:#fff;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{border-radius:16px;padding:10px 12px;font-size:13px;font-weight:600}.mini b{display:block;font-size:19px;margin-top:2px}
+.m1{background:#ffffff1f;border:1px solid #ffffff44}.m2{background:linear-gradient(135deg,#d6007a,#ff3d9a)}
+.btn{border-radius:30px;padding:13px;font-size:15px;width:100%}
+.b1{background:#fff;color:var(--n)}.b2{background:linear-gradient(135deg,#e6007e,#ff3d9a);color:#fff}
+.pri{background:linear-gradient(135deg,var(--n),#2a3fb0);color:#fff;margin-top:14px;box-shadow:0 8px 18px #0a1a5c44}
+.card{background:#fff;border-radius:22px;margin:14px;padding:14px;box-shadow:0 6px 22px #0a1a5c14}
+.card h3{font-size:19px;display:flex;justify-content:space-between;align-items:center}.card h3 a{font-size:13px;color:var(--p);font-weight:700}
+.sub{font-size:12px;opacity:.7;margin-bottom:8px}
+.grid{display:grid;gap:10px;margin-top:12px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+.tile{background:#fff;border-radius:16px;padding:10px 2px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 3px 12px #0a1a5c18;border:1px solid #eef0fa;position:relative}
+.tile span{display:block;font-size:28px;margin-bottom:4px}.tile.off{opacity:.55}
+.tile em{position:absolute;top:5px;right:5px;font-style:normal;font-size:9px;background:var(--g);color:#000;border-radius:6px;padding:1px 5px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid #eef0fa}.row:last-child{border:0}
+.row .ic{width:42px;height:42px;border-radius:50%;background:#eef1ff;display:grid;place-items:center;font-size:20px}
+.row .m{flex:1;min-width:0}.row .m b{display:block;font-size:15px}.row small{opacity:.65;font-size:11px}
+.amt{text-align:right;font-weight:800}.st{display:inline-block;font-size:11px;border-radius:8px;padding:2px 9px;margin-top:3px;font-weight:700}
+.success{background:#d8f5e3;color:var(--ok)}.pending,.processing{background:#fff1cc;color:#9a6700}.failed{background:#fde0de;color:var(--bad)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;box-shadow:0 -6px 24px #0a1a5c22;z-index:5}
+nav button{padding:8px 0;border-radius:22px;font-size:12px}nav button span{display:block;font-size:22px}nav .on{background:#fde4f1;color:var(--p)}
+.auth{padding:30px 22px}.auth .logo{font-size:46px;text-align:center}.auth .tag{text-align:center;margin:4px 0 24px}
+label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid #d9def2;font-size:16px;background:#fff;color:var(--n)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--p);border-color:transparent}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#e3e7f7;border-radius:30px;padding:4px;margin-bottom:6px}.seg button{padding:10px;border-radius:26px}.seg .on{background:var(--n);color:#fff}
+.sheet{position:fixed;inset:0;background:#0a1a5c88;z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 18px 28px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}@media(prefers-reduced-motion:reduce){.sheet>div{animation:none}}
+.sheet h2{font-size:21px;margin-bottom:4px;display:flex;justify-content:space-between}.sheet h2 button{font-size:22px}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:12px 18px;border-radius:14px;z-index:20;font-weight:600;max-width:90%;text-align:center}
+.chips{display:flex;gap:8px;overflow:auto;padding:0 14px}.chips button{padding:8px 14px;border-radius:20px;background:#fff;font-size:13px;white-space:nowrap}.chips .on{background:var(--p);color:#fff}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eef0fa;font-size:14px}.kv b{max-width:60%;text-align:right;word-break:break-all}
+.empty{text-align:center;padding:26px 10px;opacity:.7;font-size:14px}.err{color:var(--bad);font-size:13px;margin-top:10px;font-weight:600;min-height:16px}
+h2.pg{padding:20px 18px 10px;font-size:24px}
+
+body:has(.ap){padding-bottom:0}
+.ap{min-height:100vh;padding:0 18px 120px;background:linear-gradient(#d8e8ff,#f4f7ff 36%,#fff);position:relative;overflow:hidden;text-align:center}
+.ap .lg{padding-top:34px;display:flex;justify-content:center}.ap .lg .logo{font-size:54px}
+.ap h1{font-size:30px;margin-top:26px}.ap p.s{font-size:16px;font-weight:600;margin:2px 0 16px}
+.ap .box{background:#fff;border-radius:26px;padding:16px;box-shadow:0 10px 30px #0a1a5c1f;text-align:left;position:relative}
+.f{display:flex;align-items:center;gap:12px;border:1.5px solid #d9def2;border-radius:16px;padding:9px 14px;margin-bottom:10px;background:#fcfdff}
+.f:focus-within{border-color:var(--p);box-shadow:0 0 0 3px #e6007e22}
+.f>i{color:var(--n);display:grid;width:26px}.f>div{flex:1;min-width:0}.f label{margin:0;font-size:13px;font-weight:600}
+.f input{border:0;padding:3px 0;font-size:16px;background:none;border-radius:0}.f input:focus{outline:none}
+.ey{color:var(--n);display:grid}
+.fg{display:block;font-weight:700;font-size:14px;margin:4px 2px 12px;cursor:pointer}
+.fp{width:100%;height:60px;border-radius:16px;background:#fde0ef;color:var(--p);display:grid;place-items:center;margin-bottom:12px}.fp svg{width:42px;height:42px}
+.go{position:relative;font-size:19px;margin-top:4px}.go b{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:#fff;color:var(--n);display:grid;place-items:center}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font-weight:700;font-size:14px}.or:before,.or:after{content:"";flex:1;height:1px;background:#c9d0ee}
+.sw{font-size:15px;font-weight:600}.sw a{color:var(--p);font-weight:800;text-decoration:none;font-size:18px}
+.wv{position:absolute;left:0;right:0;bottom:0;width:100%;height:90px;pointer-events:none}
+.chip2{background:var(--n);color:#fff;border-radius:14px;padding:6px 14px;font-size:13px}
+
+/* ---- icons, Transaction and History pages ---- */
+[hidden]{display:none!important}
+.i{width:22px;height:22px;flex:none;display:inline-block;vertical-align:middle}
+button .i,.tc .i{pointer-events:none}
+.bell,.eye{display:grid;place-items:center}.bell .i{width:22px;height:22px}
+.sheet h2 .x{display:grid;place-items:center}.sheet h2 .x .i{width:24px;height:24px}
+.tile span{display:grid;place-items:center}.tile span .i{width:28px;height:28px}
+.wal .lb{display:flex;align-items:center;gap:8px}.bi{display:flex;align-items:center;justify-content:center;gap:8px}
+nav button .i{width:24px;height:24px;display:block;margin:0 auto 2px}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:10px;padding:3px 10px;margin-top:5px}.st .i{width:14px;height:14px}
+.rev{background:#eceef6;color:#5a6286}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 16px 6px}
+.ph .pic{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--n),#2a3fb0);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px #0a1a5c44}.ph .pic .i{width:28px;height:28px}
+.pt{flex:1;min-width:0}.pt h1,.dh h1{font-size:23px;line-height:1.1}.pt p,.dh p{font-size:13px;opacity:.7;margin-top:3px}
+.rb{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--n);box-shadow:0 4px 14px #0a1a5c22;display:grid;place-items:center;position:relative;flex:none}
+.rb .dot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--p)}
+.dh{display:flex;align-items:center;gap:12px;padding:12px 16px 4px}
+.sb{padding:6px 16px}.sb input{border-radius:24px;padding:12px 18px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 8px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}
+.cats button{display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:24px;background:#fff;box-shadow:0 3px 10px #0a1a5c14;font-size:14px;white-space:nowrap;flex:none}
+.cats .on{background:var(--n);color:#fff;box-shadow:inset 0 -3px 0 var(--p)}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 14px 4px}
+.sum>div{border-radius:16px;padding:10px 2px 8px;text-align:center;border:1px solid;border-bottom-width:4px;font-size:12px}
+.sum .i{width:24px;height:24px;display:block;margin:0 auto 3px}.sum b{display:block;font-size:12.5px}.sum strong{display:block;font-size:26px;line-height:1.15}
+.s1{background:#e8efff;border-color:#bcd0ff;border-bottom-color:#1d3fe0}
+.s2{background:#e3f8ec;border-color:#b6e8cb;border-bottom-color:var(--ok);color:#0b6b37}
+.s3{background:#fff3de;border-color:#fcd9a0;border-bottom-color:#f08a00;color:#8a4b00}
+.s4{background:#fde6f0;border-color:#f8b5d2;border-bottom-color:var(--p);color:#a8004f}
+.tc{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:8px 14px;padding:12px;background:#fff;border-radius:18px;box-shadow:0 3px 12px #0a1a5c14;text-align:left;color:var(--n)}
+.card .tc{width:100%;margin:6px 0;box-shadow:none;border:1px solid #eef0fa;padding:10px}
+.tic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none}.tic .i{width:26px;height:26px}
+.tm{flex:1;min-width:0}.tm b{display:block;font-size:16.5px}.tm small{display:block;font-size:12px;opacity:.65;margin-top:1px;word-break:break-all}
+.ta{text-align:right;flex:none;max-width:42%}.ta b{display:block;font-size:15.5px;white-space:nowrap}
+.tc>.i{width:20px;height:20px;opacity:.6}
+.tic.in{background:#d8f5e3;color:var(--ok)}.tic.out{background:#fde8e6;color:var(--bad)}.tic.hold{background:#fff1cc;color:#9a6700}
+.ta b.in{color:var(--ok)}.ta b.out{color:var(--bad)}.dirl{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
+.more{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 28px);margin:12px 14px;padding:15px;border-radius:30px;background:linear-gradient(135deg,var(--n),#2a3fb0);color:#fff;font-size:16px;box-shadow:0 8px 18px #0a1a5c33}
+.more:disabled{opacity:.7}
+.sk{height:78px;margin:8px 14px;border-radius:18px;background:linear-gradient(90deg,#e7eaf6,#f4f6fd,#e7eaf6);background-size:200% 100%;animation:sh 1.2s linear infinite}.sk.big{height:240px}
+@keyframes sh{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.dc{text-align:center}.dc .tic{margin:0 auto 8px;width:64px;height:64px}.dc h2{font-size:18px}.amt2{font-size:32px;font-weight:900;margin:4px 0 6px}.amt2.in{color:var(--ok)}.amt2.out{color:var(--bad)}
+.acts{padding:4px 14px}.acts .btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+.gh{background:#fff;color:var(--n);border:1.5px solid #d9def2}
+.tok{font:700 20px ui-monospace,Menlo,monospace;letter-spacing:1px;background:#f0f2fa;border-radius:12px;padding:12px;text-align:center;word-break:break-all;margin-top:8px}
+.hseg{margin:8px 14px 0}.hseg button{font-size:13px;line-height:1.2}
+.hs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 14px 2px}
+.hs>div{background:#fff;border-radius:16px;padding:10px 8px;box-shadow:0 3px 12px #0a1a5c14;font-size:11.5px;font-weight:600}
+.hs strong{display:block;font-size:14.5px;margin-top:4px}.hs .in strong{color:var(--ok)}.hs .out strong{color:var(--bad)}
+.dr{padding:4px 14px 0}.dr button{display:flex;align-items:center;gap:8px;background:#fff;border-radius:20px;padding:9px 14px;font-size:13px;box-shadow:0 3px 10px #0a1a5c14}.dr .i{width:18px;height:18px}
+.rev{background:#eceef6;color:#5a6286}
+</style></head><body><div id="app"></div>
+<script>
+const $=id=>document.getElementById(id), app=$('app');
+const fmt=p=>'GH₵ '+(p/100).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={me:null,tx:[],sv:[],tab:'home',hide:false,busy:false,page:null};
+const logo='<div class="brand"><svg width="46" height="40" viewBox="0 0 46 40"><path d="M42 6C26 0 6 8 6 22c0 8 7 14 16 14 8 0 14-4 17-9-6 4-14 5-19 1-6-5-2-14 8-17 7-2 12-1 14-5z" fill="#e6007e"/><path d="M18 20l12-9-4 9h8L20 34l4-14z" fill="#0a1a5c"/></svg><div><div class="logo">ice<b>sub</b></div><div class="tag">SMART • FAST • RELIABLE</div></div></div>';
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+async function api(path,body){
+  const h={'content-type':'application/json'},t=localStorage.getItem('tk');if(t)h.authorization='Bearer '+t;
+  let r;try{r=await fetch(path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}catch{throw new Error('No internet connection')}
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&t){localStorage.removeItem('tk');S.me=null;render()}
+  if(!r.ok)throw new Error(d.error||'Error');return d}
+function sheet(title,body){close();const s=document.createElement('div');s.className='sheet';s.id='sh';s.onclick=e=>{if(e.target===s)close()};s.innerHTML=`<div><h2>${title}<button class="x" onclick="close()" aria-label="Close">${IC.close}</button></h2>${body}</div>`;document.body.appendChild(s)}
+function close(){const s=$('sh');if(s)s.remove()}
+// run an action once, with a loading state (prevents double submits)
+async function act(btn,fn){if(S.busy)return;S.busy=true;const o=btn.innerHTML;btn.textContent='Please wait…';btn.disabled=true;
+  try{await fn()}catch(e){const x=$('er');if(x)x.textContent=e.message;else toast(e.message)}finally{S.busy=false;btn.innerHTML=o;btn.disabled=false}}
+const val=id=>$(id).value.trim();
+
+// ---------- auth ----------
+const sv=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
+const I={
+ user:sv('M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4 0-8 2-8 5v3h16v-3c0-3-4-5-8-5z'),
+ phone:sv('M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1z'),
+ lock:sv('M18 8h-1V6a5 5 0 00-10 0v2H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V10a2 2 0 00-2-2zM9 6a3 3 0 016 0v2H9z'),
+ shield:sv('M12 1L3 5v6c0 5.500 3.800 10.700 9 12 5.200-1.300 9-6.500 9-12V5zm-2 16l-4-4 1.400-1.400L10 14.200l6.600-6.600L18 9z'),
+ gift:sv('M20 7h-2.200A3 3 0 0012 3.800 3 3 0 006.200 7H4a2 2 0 00-2 2v3h20V9a2 2 0 00-2-2zM9 7a1 1 0 110-2 1 1 0 010 2zm6 0a1 1 0 110-2 1 1 0 010 2zM3 14v6a2 2 0 002 2h6v-8zm10 0v8h6a2 2 0 002-2v-6z'),
+ mail:sv('M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zm0 4l-8 5-8-5V6l8 5 8-5z'),
+ at:sv('M12 2a10 10 0 000 20h4v-2h-4a8 8 0 118-8v1a1.500 1.500 0 01-3 0V8h-2v1a5 5 0 10.500 5.500A3.500 3.500 0 0022 13v-1A10 10 0 0012 2zm0 13a3 3 0 110-6 3 3 0 010 6z'),
+ eye:sv('M12 5C7 5 2.700 8.100 1 12c1.700 3.900 6 7 11 7s9.300-3.100 11-7c-1.700-3.900-6-7-11-7zm0 11a4 4 0 110-8 4 4 0 010 8z'),
+ eyeoff:`<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C7 5 2.700 8.100 1 12c1.700 3.900 6 7 11 7s9.300-3.100 11-7c-1.700-3.900-6-7-11-7zm0 11a4 4 0 110-8 4 4 0 010 8z"/><path d="M3 3l18 18" stroke="#fff" stroke-width="5"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.200"/></svg>`,
+ fp:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M12 3a8 8 0 018 8v2"/><path d="M4 11a8 8 0 012-5.300"/><path d="M4.500 15c.3-1.300.5-2.500.5-4a7 7 0 0114 0v1"/><path d="M7.500 20c1-2 1.500-4 1.500-6.500a3 3 0 016 0c0 2 .3 4 1.200 6"/><path d="M12 11.500V14c0 2.500-.5 4.500-1.500 6.500"/><path d="M19.500 16c.3 1.200.5 2.500.5 4"/></svg>`};
+const F=(ic,l,id,ph,a='',ey=0)=>`<div class="f"><i>${I[ic]}</i><div><label for="${id}">${l}</label><input id="${id}" placeholder="${ph}" ${a}></div>${ey?`<button type="button" class="ey" onclick="eye('${id}',this)" aria-label="Show or hide">${I.eye}</button>`:''}</div>`;
+function eye(id,b){const i=$(id),s=i.type=='password';i.type=s?'text':'password';b.innerHTML=s?I.eyeoff:I.eye}
+const waves='<svg class="wv" viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M0 40C100 8 210 74 400 18V90H0z" fill="#e6007e"/><path d="M0 64C120 40 250 92 400 52V90H0z" fill="#0a1a5c"/></svg>';
+const lg=`<div class="lg">${logo}</div>`;
+function route(){location.hash=='#register'?regView():loginView()}
+function authView(){route()}
+addEventListener('hashchange',()=>{if(!S.me)route()});
+async function loginView(){
+  const bio=await bioReady();
+  app.innerHTML=`<div class="ap">${lg}<h1>Welcome Back!</h1><p class="s">Login to your account</p><div class="box">
+  ${F('user','Phone, email or username','id','Enter phone, email or username','autocomplete="username" autocapitalize="none"')}
+  ${F('lock','Password','pw','Enter your password','type="password" autocomplete="current-password"',1)}
+  <a class="fg" onclick="forgot()">Forgot Password?</a>
+  ${bio?`<button class="fp" onclick="act(this,bioLogin)" aria-label="Login with fingerprint">${I.fp}</button>`:''}
+  <div class="err" id="er"></div>
+  <button class="btn pri go" onclick="act(this,auth)">Login<b>${IC.chev}</b></button></div>
+  <div class="or">OR</div><div class="sw">Don't have an account? <a href="#register">Register ›</a></div>${waves}</div>`}
+function regView(){
+  const rf=new URLSearchParams(location.search).get('ref')||'';
+  app.innerHTML=`<div class="ap">${lg}<h1>Create Your Account</h1><p class="s">Join icesub today</p><div class="box">
+  ${F('user','Full Name','n','Enter your full name','autocomplete="name"')}
+  ${F('phone','Phone Number','ph','0241234567','type="tel" inputmode="numeric" maxlength="10" autocomplete="tel"')}
+  ${F('at','Username','un','Choose a username','autocapitalize="none" autocomplete="username" maxlength="20"')}
+  ${F('mail','Email','em','Enter your email','type="email" autocapitalize="none" autocomplete="email"')}
+  ${F('lock','Password','pw','Create a strong password (6+ characters)','type="password" autocomplete="new-password"',1)}
+  ${F('shield','Transaction PIN (4 digits)','pn','Enter 4 digit PIN','type="password" inputmode="numeric" maxlength="4" autocomplete="off"',1)}
+  ${F('gift','Referral Code (Optional)','rf','Enter referral code if available',`value="${esc(rf)}" autocapitalize="characters"`)}
+  <div class="err" id="er"></div>
+  <button class="btn pri go" onclick="act(this,reg)">Create Account<b>${IC.chev}</b></button></div>
+  <div class="or">OR</div><div class="sw">Already have an account? <a href="#login">Login ›</a></div>${waves}</div>`}
+async function auth(){const r=await api('/api/login',{id:val('id'),password:$('pw').value});localStorage.setItem('tk',r.token);await boot(true)}
+async function reg(){const r=await api('/api/register',{name:val('n'),phone:val('ph'),username:val('un'),email:val('em'),password:$('pw').value,pin:$('pn').value,referral:val('rf')});localStorage.setItem('tk',r.token);await boot(true)}
+function forgot(){sheet('Forgot password?',`<div class="sub">Enter your phone, email or username. Our support team will verify it is you and help you reset your password.</div>${F('user','Phone, email or username','fi','Enter it here','autocapitalize="none"')}<div class="err" id="er"></div><button class="btn pri" onclick="act(this,async()=>{await api('/api/forgot',{id:val('fi')});close();toast('Request sent to support')})">Send request</button>`)}
+
+// ---------- fingerprint (WebAuthn: the phone keeps the fingerprint, we keep only a public key) ----------
+const fromB64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const toB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function bioOK(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch{return false}}
+const bioReady=async()=>!!localStorage.getItem('bio')&&await bioOK();
+async function bioEnable(pin){
+  const {challenge,uid}=await api('/api/bio/begin',{pin});let c;
+  try{c=await navigator.credentials.create({publicKey:{challenge:fromB64u(challenge),rp:{name:'icesub',id:location.hostname},user:{id:new TextEncoder().encode(String(uid)),name:S.me.phone,displayName:S.me.name},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},attestation:'none',timeout:60000}})}
+  catch{throw new Error('Fingerprint was not confirmed')}
+  const pub=c.response.getPublicKey&&c.response.getPublicKey();if(!pub)throw new Error('This phone cannot enable fingerprint login');
+  await api('/api/bio/enable',{id:toB64u(c.rawId),pub:toB64u(pub),clientDataJSON:toB64u(c.response.clientDataJSON)});
+  localStorage.setItem('bio',toB64u(c.rawId));localStorage.removeItem('nobio')}
+async function bioLogin(){
+  const id=localStorage.getItem('bio');let ch;
+  try{ch=(await api('/api/bio/challenge',{id})).challenge}catch(e){if(/not set up/.test(e.message))localStorage.removeItem('bio');throw e}
+  let a;try{a=await navigator.credentials.get({publicKey:{challenge:fromB64u(ch),rpId:location.hostname,allowCredentials:[{type:'public-key',id:fromB64u(id)}],userVerification:'required',timeout:60000}})}
+  catch{throw new Error('Fingerprint not confirmed. Use your password.')}
+  const r=await api('/api/bio/login',{id,authData:toB64u(a.response.authenticatorData),clientDataJSON:toB64u(a.response.clientDataJSON),sig:toB64u(a.response.signature)});
+  localStorage.setItem('tk',r.token);await boot()}
+function bioSheet(){const on=S.me.bio&&localStorage.getItem('bio');
+  sheet(on?'Turn off fingerprint login':'Use fingerprint to log in?',`<div class="sub">${on?'You will log in with your password on this phone.':'Log in faster with your phone fingerprint. Your fingerprint stays on your phone and is never sent to icesub.'}</div>${pinField}<div class="err" id="er"></div><button class="btn pri" onclick="act(this,()=>bioSet(${!!on}))">${on?'Turn off':'Allow fingerprint'}</button>${on?'':`<button class="btn" style="margin-top:8px" onclick="localStorage.setItem('nobio',1);close()">Not now</button>`}`)}
+async function bioSet(on){if(on){await api('/api/bio/disable',{id:localStorage.getItem('bio'),pin:val('pin')});localStorage.removeItem('bio')}else await bioEnable(val('pin'));close();toast(on?'Fingerprint login is off':'Fingerprint login is on');await boot()}
+function offerBio(){if(S.bioOK&&!localStorage.getItem('bio')&&!localStorage.getItem('nobio'))bioSheet()}
+
+// ---------- main ----------
+async function boot(fresh){
+  if(!localStorage.getItem('tk'))return route();
+  if(!S.me){S.t=newT();S.h=newH();S.tab='home';S.page=null;stack=[]}
+  try{let tr;[S.me,tr,S.sv]=await Promise.all([api('/api/me'),api('/api/transactions?limit=4'),api('/api/services')]);S.tx=tr.items;S.t.loaded=false;S.h.loaded=false;S.bioOK=await bioOK()}catch(e){return route()}
+  const q=new URLSearchParams(location.search),ref=q.get('tx_ref');
+  if(ref){history.replaceState({},'','/');try{const r=await api('/api/wallet/verify?ref='+ref);toast(r.status=='success'?'Payment confirmed':r.status=='failed'?'Payment failed':'Payment is being confirmed…');let t2;[S.me,t2]=await Promise.all([api('/api/me'),api('/api/transactions?limit=4')]);S.tx=t2.items}catch{}}
+  render();if(fresh)offerBio()}
+// ---------- icons ----------
+const ic=d=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC=Object.fromEntries(Object.entries({
+ home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+ swap:'<path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/>',
+ headset:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/><path d="M19 20c0 1.500-2 2-5 2"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+ bell:'<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 8H4c0-1 2-2 2-8z"/><path d="M10 21a2 2 0 004 0"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+ receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ phone:'<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
+ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ drop:'<path d="M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z"/>',
+ tv:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>',
+ cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.500 9 2.500 12 0v-5"/>',
+ sms:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+ x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ refresh:'<path d="M20 11a8 8 0 00-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0014 4l2-2"/><path d="M20 20v-5h-5"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ down:'<path d="M12 4v12M6 11l6 6 6-6"/><path d="M5 20h14"/>',
+ up:'<path d="M12 20V8M6 13l6-6 6 6"/><path d="M5 4h14"/>',
+ wallet:'<path d="M3 7a2 2 0 012-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16.500" cy="13.500" r="1.200"/>',
+ exch:'<path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/>',
+ history:'<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 9"/><path d="M3 4v5h5"/><path d="M12 8v5l3 2"/>',
+ download:'<path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/>',
+ share:'<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.300 10.800l7.400-3.600M8.300 13.200l7.400 3.600"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ adj:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+ cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+ bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/>'
+}).map(([k,v])=>[k,ic(v)]));
+// service name, icon, colour, tint
+const SM={data:['Data Bundle','globe','#2a4fd8','#e8efff'],airtime:['Airtime','phone','#e6007e','#fde4f1'],electricity:['Electricity','bolt','#d99a00','#fff4d6'],water:['Water Bills','drop','#1d6ff2','#e6f0ff'],tv:['Cable TV','tv','#5b2a9e','#f0e7fb'],education:['Education / Exam PIN','cap','#0a1a5c','#e8ebf8'],sms:['Bulk SMS','sms','#0a8f6a','#dcf5ec']};
+const sm=k=>SM[k]||[k,'receipt','#0a1a5c','#eef1ff'];
+const ST={success:['Successful','check'],pending:['Pending','clock'],processing:['Processing','clock'],failed:['Failed','x']};
+const pill=s=>{const [l,i]=ST[s]||[s,'clock'];return `<span class="st ${s}">${IC[i]}${l}</span>`};
+const HS={completed:['Completed','check','success'],pending:['Pending','clock','pending'],reserved:['Reserved','lock','pending'],reversed:['Reversed','undo','rev']};
+const hpill=s=>{const [l,i,c]=HS[s]||[s,'clock','pending'];return `<span class="st ${c}">${IC[i]}${l}</span>`};
+const dt=ms=>{const d=new Date(ms);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' • '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase()};
+const dq=fn=>{clearTimeout(dq.t);dq.t=setTimeout(fn,400)};
+const nFil=f=>Object.keys(f).filter(k=>k!='q'&&f[k]).length;
+const bal=p=>S.hide?'GH₵ ••••':fmt(p);
+const errCard=m=>`<div class="card"><div class="empty">${esc(m)}</div></div>`;
+const topBar=()=>`<div class="top">${logo}<button class="bell" onclick="notes()" aria-label="Notifications">${IC.bell}</button></div>`;
+const navBar=()=>`<nav>${[['home','home','Home'],['tx','swap','Transaction'],['help','headset','Support'],['me','user','Profile']].map(([k,i,l])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')">${IC[i]}${l}</button>`).join('')}</nav>`;
+const pageHead=(t,s)=>`<div class="dh"><button class="rb" onclick="back()" aria-label="Back">${IC.back}</button><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
+
+// ---------- state and page navigation ----------
+const newT=()=>({cat:'all',f:{},items:[],sum:null,next:null,busy:false,err:'',loaded:false,sbar:false});
+const newH=()=>({w:'main',f:{},items:[],sum:null,next:null,busy:false,err:'',loaded:false,sbar:false});
+S.t=newT();S.h=newH();
+let stack=[];
+function nav(p){stack.push(p);S.page=p;history.pushState({},'');render();scrollTo(0,0)}
+function back(){history.back()}
+addEventListener('popstate',()=>{if(!stack.length)return;stack.pop();S.page=stack[stack.length-1]||null;render()});
+function go(t){stack=[];S.page=null;S.tab=t;render();scrollTo(0,0)}
+function logout(){localStorage.removeItem('tk');S.me=null;S.tab='home';S.page=null;stack=[];S.t=newT();S.h=newH();location.hash='#login';route()}
+function openHistory(){S.h=newH();nav({n:'hist'})}
+function support(id){go('help');const s=$('sj');if(s)s.value='Help with '+id}
+
+// ---------- Home ----------
+const tCard=t=>{const [n,i,c,bg]=sm(t.kind);return `<button class="tc" onclick="nav({n:'td',id:'${t.id}'})"><div class="tic" style="background:${bg};color:${c}">${IC[i]}</div><div class="tm"><b>${n}</b><small>TXN ID: ${t.id}</small><small>${dt(t.created)}</small></div><div class="ta"><b>${fmt(t.amount)}</b>${pill(t.status)}</div>${IC.chev}</button>`};
+function homePage(){const hr=new Date().getHours(),gm=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+ return `${topBar()}<div class="hero"><div class="gm">${gm}</div><h1>Welcome Back${S.me.name?', '+esc(S.me.name.split(' ')[0]):''}!</h1><p>Your digital services, all in one place.</p></div>
+ <div class="wal"><div class="t"><span class="lb">${IC.wallet}Total Wallet Balance</span><button class="eye" onclick="S.hide=!S.hide;render()" aria-label="Show or hide balance">${S.hide?I.eyeoff:I.eye}</button></div>
+ <div class="big">${bal(S.me.main+S.me.exchange)}</div>
+ <div class="two"><div class="mini m1">Main Wallet<b>${bal(S.me.main)}</b></div><div class="mini m2">Exchange Wallet<b>${bal(S.me.exchange)}</b></div></div>
+ <div class="two" style="margin-top:10px"><button class="btn b1 bi" onclick="fund()">${IC.plus}Fund Wallet</button><button class="btn b2 bi" onclick="openHistory()">${IC.history}History</button></div></div>
+ <div class="card"><h3>Quick Actions</h3><div class="grid g4">
+ <button class="tile" onclick="fund()"><span>${IC.down}</span>Deposit</button><button class="tile" onclick="withdraw()"><span>${IC.up}</span>Withdraw</button><button class="tile" onclick="exch()"><span>${IC.exch}</span>Exchange</button><button class="tile" onclick="openHistory()"><span>${IC.history}</span>History</button></div></div>
+ <div class="card"><h3>All Services</h3><div class="sub">Everything you need in one place.</div><div class="grid g3">${S.sv.map(s=>`<button class="tile ${s.enabled?'':'off'}" onclick="svc('${s.id}')">${s.enabled?'':'<em>Soon</em>'}<span>${IC[sm(s.id)[1]]}</span>${esc(sm(s.id)[0])}</button>`).join('')}</div></div>
+ <div class="card"><h3>Recent Transactions <a href="#" onclick="go('tx');return false">View All</a></h3>${S.tx.length?S.tx.map(tCard).join(''):'<div class="empty">No transactions yet. Use an ICEsub service to get started.</div>'}</div>`}
+
+// ---------- shared list loader (cursor pagination, ignores out-of-date replies) ----------
+async function loadList(t,url,params,reset,paint){
+  if(t.busy&&!reset)return;const my=t.seq=(t.seq||0)+1;t.busy=true;t.err='';if(reset){t.items=[];t.next=null}paint();
+  try{const q=new URLSearchParams({limit:15,...params});for(const k in t.f)if(t.f[k])q.set(k,t.f[k]);if(!reset&&t.next)q.set('cursor',t.next);
+    const r=await api(url+'?'+q);if(my!=t.seq)return;t.items=reset?r.items:t.items.concat(r.items);t.sum=r.summary;t.next=r.next;t.loaded=true}
+  catch(e){if(my==t.seq)t.err=e.message}
+  if(my==t.seq){t.busy=false;paint()}}
+const listHtml=(t,row,fn,e1,e2,hint,more)=>{
+  if(t.err)return `<div class="card"><div class="empty">${esc(t.err)}<br><button class="chip2" style="margin-top:10px" onclick="${fn}(true)">Try again</button></div></div>`;
+  if(!t.items.length){if(t.busy||!t.loaded)return '<div class="sk"></div>'.repeat(3);const f=nFil(t.f)||t.f.q||(t.cat&&t.cat!='all');return `<div class="card"><div class="empty"><b style="display:block;font-size:16px;margin-bottom:4px">${f?e2:e1}</b>${f?'Try a different search or clear your filters.':hint}</div></div>`}
+  return t.items.map(row).join('')+(t.next?`<button class="more" onclick="${fn}()" ${t.busy?'disabled':''}>${IC.refresh}${t.busy?'Loading...':more}</button>`:'')};
+
+// ---------- TRANSACTION (service purchases and delivery) ----------
+const loadTx=r=>loadList(S.t,'/api/transactions',{cat:S.t.cat},r,paintTx);
+function txPage(){const t=S.t,n=nFil(t.f);
+  return `${topBar()}<div class="ph"><div class="pic">${IC.receipt}</div><div class="pt"><h1>Transaction</h1><p>Manage and track your transactions.</p></div><button class="rb" onclick="tSearch()" aria-label="Search">${IC.search}</button><button class="rb" onclick="tFilter()" aria-label="Filter">${IC.filter}${n?'<i class="dot"></i>':''}</button></div>
+  <div class="sb" id="tsb" ${t.sbar?'':'hidden'}><input id="tq" type="search" placeholder="Search by ID, phone number or reference" value="${esc(t.f.q||'')}" oninput="dq(()=>{S.t.f.q=$('tq').value.trim();loadTx(true)})"></div>
+  <div class="cats" id="tc"></div><div class="sum" id="ts"></div><div id="tl"></div>`}
+function paintTx(){const t=S.t;if(S.page||S.tab!='tx'||!$('tl'))return;
+  $('tc').innerHTML=[['all','All','grid'],...Object.keys(SM).map(k=>[k,SM[k][0],SM[k][1]])].map(([k,l,i])=>`<button class="${t.cat==k?'on':''}" onclick="setCat('${k}')">${IC[i]}${l}</button>`).join('');
+  const s=t.sum;
+  $('ts').innerHTML=[['n','Total','refresh','s1'],['s','Successful','check','s2'],['p','Pending','clock','s3'],['f','Failed','x','s4']].map(([k,l,i,c])=>`<div class="${c}">${IC[i]}<b>${l}</b><strong>${s?s[k]:'–'}</strong></div>`).join('');
+  $('tl').innerHTML=listHtml(t,tCard,'loadTx','No transactions yet.','No matching transactions found.','Buy data, airtime and more with ICEsub and your transactions will show up here.','Load More Transactions')}
+function setCat(k){S.t.cat=k;loadTx(true)}
+function tSearch(){S.t.sbar=!S.t.sbar;$('tsb').hidden=!S.t.sbar;if(S.t.sbar)$('tq').focus()}
+const opts=(a,v)=>a.map(([x,l])=>`<option value="${x}" ${v==x?'selected':''}>${l}</option>`).join('');
+function tFilter(){const f=S.t.f;
+  sheet('Filter Transactions',`<label>Service category</label><select id="fc">${opts([['all','All'],...Object.keys(SM).map(k=>[k,SM[k][0]])],S.t.cat)}</select><label>Status</label><select id="fs">${opts([['','All'],['success','Successful'],['pending','Pending / Processing'],['failed','Failed']],f.status)}</select>
+  <div class="two"><div><label>From date</label><input id="ff" type="date" value="${f.from||''}"></div><div><label>To date</label><input id="ft" type="date" value="${f.to||''}"></div></div>
+  <div class="two"><div><label>Min amount (GH₵)</label><input id="fm" type="number" inputmode="decimal" value="${f.min||''}"></div><div><label>Max amount (GH₵)</label><input id="fx" type="number" inputmode="decimal" value="${f.max||''}"></div></div>
+  <div class="two" style="margin-top:14px"><button class="btn gh" onclick="tClear()">Clear Filter</button><button class="btn pri" style="margin-top:0" onclick="tApply()">Apply Filter</button></div>`)}
+function tApply(){const a=val('ff'),b=val('ft');if(a&&b&&a>b)return toast('From date must be before To date');
+  S.t.cat=val('fc');S.t.f={q:S.t.f.q,status:val('fs'),from:a,to:b,min:val('fm'),max:val('fx')};close();S.t.loaded=true;render();loadTx(true)}
+function tClear(){S.t.cat='all';S.t.f={q:S.t.f.q};close();S.t.loaded=true;render();loadTx(true)}
+
+// transaction details (separate page)
+async function tdPage(id){
+  app.innerHTML=topBar()+pageHead('Transaction Details')+'<div id="pb"><div class="sk big"></div></div>'+navBar();
+  try{const t=await api('/api/transaction?id='+encodeURIComponent(id));if(!S.page||S.page.id!=id)return;$('pb').innerHTML=tdBody(t)}catch(e){if(S.page&&S.page.id==id)$('pb').innerHTML=errCard(e.message)}}
+const actBtns=(id,w)=>`<button class="btn pri" onclick="act(this,()=>rcDo(0))">${IC.download}Download ${w}</button><button class="btn gh" onclick="act(this,()=>rcDo(1))">${IC.share}Share ${w}</button><button class="btn gh" onclick="support('${id}')">${IC.headset}Contact Support</button>`;
+function tdBody(t){const [n,i,c,bg]=sm(t.kind),sl=ST[t.status]?.[0]||t.status;
+  const rows=[['Transaction ID',t.id],['Service',n],['Service provider',t.provider||'Not recorded'],...t.fields.map(f=>[f.l,f.v]),['Amount paid',fmt(t.amount)],['Wallet used',t.wallet=='main'?'Main Wallet':'Exchange Wallet'],['Date and time',dt(t.created)],['Payment status',sl+(t.refunded?' (refunded)':'')],['Provider reference',t.pref||'Not available yet']];
+  window._rc={title:'icesub Receipt',rows:[...rows],name:'icesub-'+t.id};
+  if(t.message)rows.push(['Provider response',t.message]);
+  return `<div class="card dc"><div class="tic" style="background:${bg};color:${c}">${IC[i]}</div><h2>${n}</h2><div class="amt2">${fmt(t.amount)}</div>${pill(t.status)}${t.refunded?' <span class="st rev">Refunded to Main Wallet</span>':''}</div>
+  <div class="card">${rows.map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  ${t.delivery?`<div class="card"><h3>Delivery details</h3><div class="sub">Keep this private.</div><div class="tok">${esc(t.delivery)}</div></div>`:''}
+  <div class="acts">${actBtns(t.id,'Receipt')}</div>`}
+
+// ---------- HISTORY (wallet ledger) ----------
+const loadH=r=>loadList(S.h,'/api/history',{wallet:S.h.w},r,paintH);
+const HK={deposit:'down',exchange_credit:'exch',refund:'undo',withdrawal_reserved:'lock',withdrawal_reversed:'undo',adjustment:'adj',purchase:'bag'};
+function histPage(){const h=S.h,n=nFil(h.f);
+  app.innerHTML=`${topBar()}<div class="ph"><button class="rb" onclick="back()" aria-label="Back">${IC.back}</button><div class="pt"><h1>Wallet History</h1><p>Track all movements in your wallets.</p></div><button class="rb" onclick="hSearch()" aria-label="Search">${IC.search}</button><button class="rb" onclick="hFilter()" aria-label="Filter">${IC.filter}${n?'<i class="dot"></i>':''}</button></div>
+  <div class="sb" id="hsb" ${h.sbar?'':'hidden'}><input id="hq" type="search" placeholder="Search reference, transaction ID or description" value="${esc(h.f.q||'')}" oninput="dq(()=>{S.h.f.q=$('hq').value.trim();loadH(true)})"></div>
+  <div class="dr"><button onclick="hFilter(1)">${IC.cal}<span>${h.f.from||h.f.to?(h.f.from||'Start')+' to '+(h.f.to||'Today'):'Select date range'}</span></button></div>
+  <div class="seg hseg" id="hw"></div><div class="hs" id="hs"></div><div id="hl"></div>${navBar()}`;
+  if(!h.loaded&&!h.busy)loadH(true);else paintH()}
+const hRow=h=>{const ic0=h.svc?sm(h.svc)[1]:HK[h.kind]||'receipt',cl=h.status=='reserved'?'hold':h.dir;
+  return `<button class="tc" onclick="nav({n:'hd',id:${h.id}})"><div class="tic ${cl}">${IC[ic0]}</div><div class="tm"><b>${esc(h.title)}</b><small>${esc(h.type)} • ${h.wallet=='main'?'Main Wallet':'Exchange Wallet'}</small><small>${dt(h.created)}</small><small>Ref: ${esc(h.ref)}</small></div><div class="ta"><b class="${h.dir}">${h.dir=='in'?'+':'-'}${fmt(Math.abs(h.amount))}</b><span class="dirl">${h.status=='reserved'?'Funds on hold':'Money '+(h.dir=='in'?'In':'Out')}</span>${hpill(h.status)}</div>${IC.chev}</button>`};
+function paintH(){const h=S.h;if(!S.page||S.page.n!='hist'||!$('hl'))return;
+  $('hw').innerHTML=[['main','Main Wallet History'],['exchange','Exchange Wallet History']].map(([k,l])=>`<button class="${h.w==k?'on':''}" onclick="setW('${k}')">${l}</button>`).join('');
+  const s=h.sum;
+  $('hs').innerHTML=[['Current Balance',s?fmt(s.balance):'–',''],['Total Money In',s?fmt(s.in):'–','in'],['Total Money Out',s?fmt(s.out):'–','out']].map(([l,v,c])=>`<div class="${c}">${l}<strong>${v}</strong></div>`).join('');
+  $('hl').innerHTML=listHtml(h,hRow,'loadH','No wallet activity yet.','No matching wallet records found.','Fund your wallet or buy a service and the movements will appear here.','Load More Records')}
+function setW(k){S.h.w=k;loadH(true)}
+function hSearch(){S.h.sbar=!S.h.sbar;$('hsb').hidden=!S.h.sbar;if(S.h.sbar)$('hq').focus()}
+function hFilter(d){const h=S.h,f=h.f;
+  sheet(d?'Select Date Range':'Filter Wallet History',`${d?'':`<label>Wallet</label><select id="gw">${opts([['main','Main Wallet'],['exchange','Exchange Wallet']],h.w)}</select><label>Activity type</label><select id="gt">${opts([['','All activity'],['deposits','Deposits'],['purchases','Purchases'],['exchange','Exchange credits'],['withdrawals','Withdrawals'],['refunds','Refunds'],['adjustments','Adjustments']],f.type)}</select><label>Money direction</label><select id="gd">${opts([['','Money In and Out'],['in','Money In'],['out','Money Out']],f.dir)}</select><label>Status</label><select id="gs">${opts([['','All'],['completed','Completed'],['pending','Pending'],['reserved','Reserved (on hold)'],['reversed','Reversed']],f.status)}</select>`}
+  <div class="two"><div><label>From date</label><input id="gf" type="date" value="${f.from||''}"></div><div><label>To date</label><input id="gx" type="date" value="${f.to||''}"></div></div>
+  <div class="two" style="margin-top:14px"><button class="btn gh" onclick="hClear(${d?1:0})">Clear Filter</button><button class="btn pri" style="margin-top:0" onclick="hApply(${d?1:0})">Apply Filter</button></div>`)}
+function hApply(d){const h=S.h,a=val('gf'),b=val('gx');if(a&&b&&a>b)return toast('From date must be before To date');
+  if(!d){h.w=val('gw');h.f={...h.f,type:val('gt'),dir:val('gd'),status:val('gs')}}
+  h.f={...h.f,from:a,to:b};close();h.loaded=true;histPage();loadH(true)}
+function hClear(d){const h=S.h;h.f=d?{...h.f,from:'',to:''}:{q:h.f.q};close();h.loaded=true;histPage();loadH(true)}
+
+// history details (separate page)
+async function hdPage(id){
+  app.innerHTML=topBar()+pageHead('Activity Details')+'<div id="pb"><div class="sk big"></div></div>'+navBar();
+  try{const h=await api('/api/history/item?id='+id);if(!S.page||S.page.id!=id)return;$('pb').innerHTML=hdBody(h)}catch(e){if(S.page&&S.page.id==id)$('pb').innerHTML=errCard(e.message)}}
+function hdBody(h){const inn=h.dir=='in',wn=h.wallet=='main'?'Main Wallet':'Exchange Wallet',sg=(inn?'+':'-')+fmt(Math.abs(h.amount)),ic0=h.svc?sm(h.svc)[1]:HK[h.kind]||'receipt',cl=h.status=='reserved'?'hold':h.dir;
+  const rows=[['Reference number',h.ref],['Activity type',h.type],['Wallet',wn],['Amount',sg],['Money direction',h.status=='reserved'?'Money Out (funds on hold)':inn?'Money In':'Money Out'],['Previous balance',h.before==null?'Not recorded':fmt(h.before)],['New balance',h.after==null?'Not recorded':fmt(h.after)],['Date and time',dt(h.created)],['Status',HS[h.status]?.[0]||h.status]];
+  if(h.txn)rows.push(['Related transaction ID',h.txn]);
+  if(h.pay)rows.push(['Payment reference',h.pay]);
+  if(h.wd)rows.push(['Withdrawal amount',fmt(h.wd.amount)],['Withdrawal fee',fmt(h.wd.fee)],['Net amount payable',fmt(h.wd.net)],['Payout method',h.wd.method],['Payout status',({pending:'Pending',approved:'Approved',processing:'Processing',paid:'Paid',rejected:'Rejected'})[h.wd.status]||h.wd.status]);
+  window._rc={title:'Wallet Activity Statement',rows:[...rows],name:'icesub-statement-'+h.ref};
+  rows.push(['Description',h.desc]);
+  return `<div class="card dc"><div class="tic ${cl}">${IC[ic0]}</div><h2>${esc(h.title)}</h2><div class="amt2 ${h.dir}">${sg}</div>${hpill(h.status)}</div>
+  <div class="card">${rows.map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  <div class="acts">${h.txn?`<button class="btn gh" onclick="nav({n:'td',id:'${esc(h.txn)}'})">${IC.receipt}View related transaction</button>`:''}${actBtns(h.ref,'Statement')}</div>`}
+
+// receipt image (works offline, no data leaves the phone)
+function rcBlob(title,rows){return new Promise(res=>{const W=720,H=250+rows.length*64+80,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#0a1a5c';x.fillRect(0,0,W,150);x.fillStyle='#e6007e';x.fillRect(0,150,W,6);
+  x.textAlign='left';x.fillStyle='#fff';x.font='900 56px '+F;x.fillText('ice',40,92);const w=x.measureText('ice').width;x.fillStyle='#e6007e';x.fillText('sub',40+w,92);
+  x.fillStyle='#fff';x.font='600 20px '+F;x.fillText('SMART • FAST • RELIABLE',40,130);
+  x.fillStyle='#0a1a5c';x.font='800 34px '+F;x.fillText(title,40,215);
+  let y=275;rows.forEach(([k,v])=>{x.textAlign='left';x.fillStyle='#6b7399';x.font='500 23px '+F;x.fillText(k,40,y);x.textAlign='right';x.fillStyle='#0a1a5c';x.font='700 25px '+F;x.fillText(String(v).slice(0,32),W-40,y);x.fillStyle='#eef0fa';x.fillRect(40,y+20,W-80,2);y+=64});
+  x.textAlign='center';x.fillStyle='#6b7399';x.font='500 19px '+F;x.fillText('Generated by icesub • '+new Date().toLocaleString('en-GB'),W/2,H-30);
+  c.toBlob(res,'image/png')})}
+async function rcDo(share){const r=window._rc;if(!r)return;const b=await rcBlob(r.title,r.rows),f=new File([b],r.name+'.png',{type:'image/png'});
+  if(share){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:r.title}).catch(()=>{});
+    const txt=r.title+'\n'+r.rows.map(x=>x.join(': ')).join('\n');if(navigator.share)return navigator.share({text:txt}).catch(()=>{});await navigator.clipboard.writeText(txt);return toast('Receipt copied')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=r.name+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Saved to your downloads')}
+
+// ---------- main render ----------
+function render(){
+  if(!S.me)return route();
+  const pg=S.page;
+  if(pg&&pg.n=='hist')return histPage();
+  if(pg&&pg.n=='td')return tdPage(pg.id);
+  if(pg&&pg.n=='hd')return hdPage(pg.id);
+  let v='';
+  if(S.tab=='home')v=homePage();
+  if(S.tab=='tx')v=txPage();
+  if(S.tab=='help')v=`<h2 class="pg">Support</h2><div class="card"><h3>New ticket</h3><label>Subject</label><input id="sj" placeholder="e.g. Payment not received"><label>Message (include the transaction ID)</label><textarea id="ms" rows="4"></textarea><div class="err" id="er"></div><button class="btn pri" onclick="act(this,sendTicket)">Send ticket</button></div><div class="card"><h3>My tickets</h3><div id="tk"><div class="empty">Loading…</div></div></div>`;
+  if(S.tab=='me')v=`<h2 class="pg">Profile</h2><div class="card"><div class="kv"><span>Name</span><b>${esc(S.me.name)}</b></div><div class="kv"><span>Username</span><b>${esc(S.me.username||'')}</b></div><div class="kv"><span>Phone</span><b>${esc(S.me.phone)}</b></div><div class="kv"><span>Email</span><b>${esc(S.me.email||'')}</b></div><div class="kv"><span>Account</span><b>Active</b></div></div>
+  <div class="card"><h3>Refer a friend</h3><div class="kv"><span>Your referral code</span><b>${esc(S.me.ref_code||'')}</b></div><button class="btn pri" onclick="navigator.clipboard.writeText(location.origin+'/?ref=${esc(S.me.ref_code)}#register').then(()=>toast('Invite link copied'))">Copy invite link</button></div>
+  <div class="card"><h3>Security</h3>${S.bioOK?`<div class="kv"><span>Fingerprint login</span><button class="chip2" onclick="bioSheet()">${S.me.bio&&localStorage.getItem('bio')?'Turn off':'Turn on'}</button></div>`:'<div class="sub">Fingerprint login is not supported on this device.</div>'}<button class="btn pri" onclick="logout()">Log out</button></div>`;
+  app.innerHTML=v+navBar();
+  if(S.tab=='help')loadTickets();
+  if(S.tab=='tx'){if(!S.t.loaded&&!S.t.busy)loadTx(true);else paintTx()}}
+async function loadTickets(){try{const l=await api('/api/support');$('tk').innerHTML=l.length?l.map(t=>`<div class="row"><div class="m"><b>${esc(t.subject)}</b><small>${esc(t.msg)}</small>${t.reply?`<div style="margin-top:6px;font-size:13px;color:var(--ok)"><b>Reply:</b> ${esc(t.reply)}</div>`:''}</div><span class="st ${t.status=='open'?'pending':'success'}">${t.status}</span></div>`).join(''):'<div class="empty">No tickets yet.</div>'}catch{}}
+async function sendTicket(){await api('/api/support',{subject:val('sj'),msg:val('ms')});toast('Ticket sent');render()}
+async function notes(){const l=await api('/api/notes').catch(()=>[]);sheet('Notifications',l.length?l.map(n=>`<div class="row"><div class="ic">${IC.bell}</div><div class="m"><b style="font-size:14px">${esc(n.msg)}</b><small>${new Date(n.created).toLocaleString('en-GB')}</small></div></div>`).join(''):'<div class="empty">You are all caught up.</div>')}
+
+// ---------- money flows ----------
+const pinField='<label>Transaction PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">';
+function fund(){sheet('Fund Wallet','<div class="sub">Pay with Mobile Money or card through Flutterwave.</div><label>Amount (GH₵)</label><input id="am" type="number" inputmode="decimal" min="1"><div class="err" id="er"></div><button class="btn pri" onclick="act(this,async()=>{const r=await api(\'/api/wallet/fund\',{amount:val(\'am\')});location.href=r.link})">Continue to payment</button>')}
+async function exch(){
+  let r;try{r=await api('/api/exchange/rates')}catch(e){return toast(e.message)}
+  const cs=Object.keys(r.rates);
+  if(!cs.length)return sheet('Exchange','<div class="empty">Exchange is not open yet. Please check back soon.</div>');
+  sheet('Exchange',`<div class="sub">Pay in a foreign currency. You receive Ghana Cedis in your Exchange Wallet.</div><label>Currency</label><select id="cu">${cs.map(c=>`<option>${c}</option>`)}</select><label>Amount</label><input id="am" type="number" inputmode="decimal"><div class="err" id="er"></div><div id="qb"></div><button class="btn pri" onclick="act(this,quote)">Get quote</button>`)}
+async function quote(){const q=await api('/api/exchange/quote',{currency:val('cu'),amount:val('am')});window._q=q;
+  $('qb').innerHTML=`<div class="kv"><span>Rate</span><b>1 ${val('cu')} = GH₵ ${q.rate}</b></div><div class="kv"><span>Service fee</span><b>${fmt(q.fee)}</b></div><div class="kv"><span>You receive</span><b>${fmt(q.ghs)}</b></div><div class="kv"><span>Quote valid for</span><b>10 minutes</b></div><button class="btn b2" style="margin-top:12px" onclick="act(this,async()=>{const r=await api('/api/exchange/pay',{quote:window._q.id});location.href=r.link})">Pay now</button>`}
+function withdraw(){sheet('Withdraw',`<div class="sub">From your Exchange Wallet: ${fmt(S.me.exchange)}. Withdrawals are paid by our team.</div><label>Amount (GH₵)</label><input id="am" type="number" inputmode="decimal"><label>Method</label><select id="mt"><option>Mobile Money</option><option>Bank</option></select><label>Account / MoMo number</label><input id="ac">${pinField}<div class="err" id="er"></div><button class="btn pri" onclick="act(this,async()=>{const r=await api('/api/withdraw',{amount:val('am'),method:val('mt'),account:val('ac'),pin:val('pin')});close();toast('Request sent. You get '+fmt(r.net));boot()})">Request withdrawal</button>`)}
+function svc(id){const s=S.sv.find(x=>x.id==id);
+  if(!s.enabled)return sheet(s.name,'<div class="empty">This service is coming soon. We will open it as soon as it is ready.</div>');
+  const f=x=>x.o?`<label>${x.l}</label><select id="f_${x.k}">${x.o.map(o=>`<option>${o}</option>`)}</select>`:`<label>${x.l}</label><input id="f_${x.k}" type="${x.t||'text'}">`;
+  sheet(s.name,`${s.fields.map(f).join('')}${pinField}<div class="err" id="er"></div><button class="btn pri" onclick="act(this,async()=>{const b={service:'${id}',pin:val('pin')};${JSON.stringify(s.fields.map(x=>x.k))}.forEach(k=>b[k]=val('f_'+k));const r=await api('/api/buy',b);close();toast(r.status=='success'?'Successful':r.status=='failed'?'Failed. Wallet refunded':'Pending. We are confirming it');boot()})">Confirm and pay</button>`)}
+boot();
+</script></body></html>
