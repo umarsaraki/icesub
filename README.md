@@ -35,6 +35,22 @@ SMART • FAST • RELIABLE. Ghana digital services and payments on Cloudflare W
 - A service purchase and its ledger rows share the same ID, so both sections link to each other. Old databases are upgraded automatically on the first request.
 - Providers may return `token` from `run()` (electricity token, exam PIN). It is saved with the transaction and shown only to its owner.
 
+## Profile
+- The Profile tab shows the real name, username, account status and the two real wallet balances (Main and Exchange, in GH₵) from `/api/me`. Each wallet has View History, which opens that wallet's history. The eye button hides balances.
+- The six menu items each open their own page (Personal Information, Security & Privacy, Bank Account, Wallet Management, Terms & Privacy) except Help & Support, which opens the Support Center. Bank Account and Terms & Privacy are placeholders until their specifications arrive. The settings icon opens Security & Privacy.
+- Profile picture: camera button to take, choose or remove a photo. Stored in the `avatars` table, only the owner can read it (`/api/profile/avatar`).
+- Log Out asks for confirmation, then `/api/logout` ends the session on the server: every token issued before that moment stops working (`users.sess_min`).
+- The notification bell appears on Home only.
+
+## Live chat support (Support tab)
+- Customers pick a topic (and optionally a Transaction ID), then chat. Until a human answers, every reply is from **ICEsub Support Bot**; human replies always show as **ICEsub Support Human** (agents' real names are never shown to customers).
+- The bot answers from the FAQ table (editable in the dashboard), explains the status of the customer's own transactions, warns against sharing PIN/password/OTP, and never sees other customers' data. It goes silent after the first human reply.
+- Agent availability is real: an agent counts as available only if their status is Online AND their dashboard polled in the last 45 seconds. Chats are auto-assigned to the least busy available agent (up to their max chats); otherwise the customer waits in a queue with a real position. When the team is offline the customer can leave a message and is notified when a human replies.
+- Files: the support backend lives inside `worker.js`; the support dashboard lives inside `index.html` (between the `<!--ICESUB_ADMIN-->` markers, next to the customer app between `<!--ICESUB_APP-->`). Do not delete those marker comments.
+- Dashboard: open `/admin` on your Worker URL. Super Admin signs in with `ADMIN_KEY` and creates agents (Agents tab). Roles: agent (own chats), supervisor (all chats, assign, reopen, read-only wallet balances), super (agents, FAQ, contact info, audit log). Agents can never change wallet balances.
+- Messages sync by fast polling (about every 2 seconds while a chat is open), with idempotent message IDs so reconnects never duplicate. Images are checked (JPG/PNG/WebP, 700 KB) and stored in D1; image files are cleared after 90 days.
+- Not built yet: WebSocket push (needs Durable Objects), mobile push notifications (needs VAPID keys and a service worker), R2 file storage, shift enforcement (shift is a note).
+
 ## Before opening exchange
 Set rates and fees (admin API below). Exchange stays closed until at least one currency rate exists. Confirm with Flutterwave which currencies, methods, fees and settlement your account supports.
 
