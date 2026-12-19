@@ -37,6 +37,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,subject TEXT,msg TEXT,status TEXT DEFAULT 'open',reply TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,msg TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS avatars(user_id INTEGER PRIMARY KEY,mime TEXT,data TEXT,updated INT)`,
   `CREATE TABLE IF NOT EXISTS creds(id TEXT PRIMARY KEY,user_id INT,pub TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS chal(c TEXT PRIMARY KEY,uid INT,exp INT)`,
   `CREATE INDEX IF NOT EXISTS i_tx ON txns(user_id,created)`,
@@ -131,15 +132,543 @@ function hrow(r) {
   };
 }
 
+const part = t => html.split(`<!--${t}-->`)[1].split(`<!--/${t}-->`)[0].trim();
+const APP = part('ICESUB_APP'), ADMIN = part('ICESUB_ADMIN');
+
+const { SUPPORT_SCHEMA, seedFaq, customerSupport, agentApi, chatUnread, readImg, limit } = (() => {
+// ===== LIVE CHAT SUPPORT: customer chat, the support bot and the agent dashboard API (kept in its own scope) =====
+// Names shown to customers are ONLY "ICEsub Support Bot" (who='bot') and "ICEsub Support Human" (who='human').
+const now = () => Date.now();
+const AV_MS = 45000, TYPE_MS = 5000, REOPEN_MS = 7 * 864e5, FILE_KEEP_MS = 90 * 864e5;
+const SN = { data: 'Data Bundle', airtime: 'Airtime', electricity: 'Electricity', water: 'Water Bills', tv: 'Cable TV', education: 'Education / Exam PIN', sms: 'Bulk SMS', deposit: 'Wallet Deposit', exchange: 'Exchange payment', withdrawal: 'Withdrawal' };
+const SAFE = 'For your safety, never share your PIN, password or OTP in this chat. ICEsub staff will never ask for them.';
+const CT = ['Check my transaction status', 'Money deducted but not received', 'How long does it take?', 'Talk to a human'];
+const CATS = {
+  data: ['Data Bundle Problem', 'Check that the network, phone number and plan are correct. A failed data purchase is refunded to your Main Wallet automatically.', CT],
+  airtime: ['Airtime Problem', 'A failed airtime purchase is refunded to your Main Wallet automatically. A Pending one is still being confirmed, so please wait a few minutes before trying again.', CT],
+  electricity: ['Electricity Payment', 'Keep your meter number ready. When the provider returns a prepaid token it appears in the transaction details.', CT],
+  water: ['Water Bills', 'Keep your water account number ready. Failed payments are refunded to your Main Wallet automatically.', CT],
+  tv: ['Cable TV Subscription', 'Keep your smartcard or IUC number ready. Failed payments are refunded to your Main Wallet automatically.', CT],
+  education: ['Education / Exam PIN', 'Exam PINs, when the provider returns one, appear in the transaction details. Failed payments are refunded automatically.', CT],
+  sms: ['Bulk SMS', 'Tell me what happened with your bulk SMS order. Failed orders are refunded to your Main Wallet automatically.', CT],
+  main: ['Main Wallet', 'Your Main Wallet pays for services. It is credited only after your payment is verified.', ['How do I fund my wallet?', 'I paid but my wallet was not credited', 'Check my transaction status', 'Talk to a human']],
+  exchange: ['Exchange Wallet', 'Your Exchange Wallet holds Ghana Cedis from verified international payments and is used for withdrawals.', ['How does Exchange work?', 'How do I withdraw?', 'Check my transaction status', 'Talk to a human']],
+  intl: ['International Payment', 'International payments are converted at the quote you accepted and credited to your Exchange Wallet after verification.', ['How does Exchange work?', 'I paid but my wallet was not credited', 'Check my transaction status', 'Talk to a human']],
+  withdrawal: ['Withdrawal', 'Withdrawals are paid out by our team. Your funds are held in the Exchange Wallet until the payout is confirmed.', ['How do I withdraw?', 'Check my transaction status', 'Talk to a human']],
+  account: ['Account and Login', 'I can explain password and PIN help here. A human agent will verify your identity before any reset.', ['I forgot my password', 'My account is locked', 'How do I change my PIN?', 'Talk to a human']],
+  other: ['Other Issues', 'Tell me what happened in a few words and I will point you in the right direction.', CT],
+};
+const MAIN_CHIPS = ['Check my transaction status', 'Money deducted but not received', 'How do I fund my wallet?', 'Talk to a human'];
+
+const SUPPORT_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS agents(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT UNIQUE,name TEXT,pw TEXT,pws TEXT,role TEXT DEFAULT 'agent',status TEXT DEFAULT 'offline',active INT DEFAULT 1,max_chats INT DEFAULT 3,shift TEXT,last_seen INT DEFAULT 0,created INT)`,
+  `CREATE TABLE IF NOT EXISTS convs(id TEXT PRIMARY KEY,user_id INT,cat TEXT,txn TEXT,status TEXT,agent_id INT,offline INT DEFAULT 0,created INT,queued INT,accepted INT,human_at INT,closed INT,closed_by TEXT,last_msg INT,c_typing INT DEFAULT 0,a_typing INT DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS msgs(id INTEGER PRIMARY KEY AUTOINCREMENT,mid TEXT,conv TEXT,who TEXT,agent_id INT,body TEXT,att TEXT,meta TEXT,created INT,delivered INT,read_at INT)`,
+  `CREATE TABLE IF NOT EXISTS attach(id TEXT PRIMARY KEY,conv TEXT,user_id INT,mime TEXT,size INT,data TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS cnotes(id INTEGER PRIMARY KEY AUTOINCREMENT,conv TEXT,agent_id INT,body TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS cassign(id INTEGER PRIMARY KEY AUTOINCREMENT,conv TEXT,from_agent INT,to_agent INT,by_actor TEXT,kind TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS ratings(conv TEXT PRIMARY KEY,user_id INT,agent_id INT,stars INT,comment TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS faq(id INTEGER PRIMARY KEY AUTOINCREMENT,cat TEXT,q TEXT,a TEXT,kw TEXT,sort INT DEFAULT 0,active INT DEFAULT 1)`,
+  `CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,actor TEXT,action TEXT,target TEXT,detail TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS rl(k TEXT PRIMARY KEY,n INT,w INT)`,
+  'CREATE INDEX IF NOT EXISTS i_cv_user ON convs(user_id,last_msg)',
+  'CREATE INDEX IF NOT EXISTS i_cv_st ON convs(status,queued)',
+  'CREATE INDEX IF NOT EXISTS i_cv_ag ON convs(agent_id,status)',
+  'CREATE UNIQUE INDEX IF NOT EXISTS u_msg ON msgs(conv,mid)',
+  'CREATE INDEX IF NOT EXISTS i_msg ON msgs(conv,id)',
+];
+
+// What the bot knows. Seeded once; Super Admin can edit it in the dashboard (FAQ tab).
+const FAQ = [
+  ['main', 'How do I fund my Main Wallet?', 'Go to Home and tap Fund Wallet (or Deposit). Enter an amount from GH₵ 1 to GH₵ 50,000 and continue to the secure Flutterwave page to pay with Mobile Money or card. Your wallet is credited only after the payment is verified, usually within a minute. If you paid and the balance has not changed, open the app again or send us your payment reference.', 'fund deposit top add load credit wallet main pay'],
+  ['data', 'How do I buy a data bundle?', 'Tap Data Bundle on Home, choose the network, enter the phone number and the plan, then enter your Transaction PIN and confirm. The money is taken from your Main Wallet. A service marked Soon is not open yet.', 'data bundle mtn telecel vodafone airteltigo internet gb buy purchase'],
+  ['airtime', 'How do I buy airtime?', 'Tap Airtime on Home, choose the network, enter the phone number and the amount, then enter your Transaction PIN. The money is taken from your Main Wallet. A service marked Soon is not open yet.', 'airtime credit recharge topup buy'],
+  ['electricity', 'How do I pay my electricity bill?', 'Tap Electricity on Home, choose your provider, enter your meter number and the amount, then enter your Transaction PIN. When the provider returns a prepaid token, you will see it in the transaction details.', 'electricity ecg nedco meter token light prepaid power'],
+  ['water', 'How do I pay my water bill?', 'Tap Water Bills on Home, enter your water account number and the amount, then enter your Transaction PIN. Failed payments are refunded to your Main Wallet automatically.', 'water bill account ghana'],
+  ['tv', 'How do I renew my TV subscription?', 'Tap DStv / GOtv on Home, choose the provider, enter your smartcard or IUC number and the package, then enter your Transaction PIN.', 'tv dstv gotv startimes cable smartcard iuc subscription renew'],
+  ['exchange', 'How does Exchange work?', 'Exchange lets you pay in a foreign currency such as USD, GBP or EUR and receive Ghana Cedis in your Exchange Wallet. Tap Exchange, choose the currency and amount, and you get a quote showing the rate and fee. The quote is valid for 10 minutes. Your Exchange Wallet is credited only after the payment is verified. Exchange stays closed until the team has set the rates.', 'exchange dollar dollars usd gbp euro foreign currency rate international quote'],
+  ['withdrawal', 'How do I withdraw from my Exchange Wallet?', 'Tap Withdraw, enter the amount (minimum GH₵ 10), choose Mobile Money or Bank, enter your payout details and your Transaction PIN. The amount is held in your Exchange Wallet while our team pays it out. It is marked paid only after the payout is confirmed. A small withdrawal fee applies and the amount you receive is shown when you submit.', 'withdraw withdrawal cashout payout momo bank hold'],
+  ['account', 'I forgot my password. How do I reset it?', 'On the login screen tap Forgot Password and enter your phone, email or username. A human agent will verify that it is you and reset the password. Never share your password or PIN with anyone, including us.', 'forgot reset password login signin cannot access'],
+  ['account', 'How do I change my Transaction PIN?', 'Changing the PIN inside the app is not available yet. Type "agent" to reach a human, who will verify your identity and arrange a reset. Never type your PIN in this chat.', 'pin change transaction reset forgot'],
+  ['other', 'What if my transaction failed or is pending?', 'If a purchase fails, the amount is refunded to your Main Wallet automatically. Pending means the provider has not confirmed yet, so please wait a few minutes and do not pay twice. Open Transaction to see the status. If you were charged but did not receive the service, send us the Transaction ID.', 'failed fail pending deducted charged debited received delivered refund money stuck not working problem'],
+  ['account', 'My account or PIN is locked', 'For security, repeated wrong password or PIN attempts lock the login or the PIN for a while. Wait for the lock to end, or type "agent" and a human will verify you and help.', 'locked lock suspended blocked attempts wrong'],
+  ['other', 'How long does a purchase take?', 'Purchases are usually confirmed quickly. If the provider is slow, the transaction stays Pending and is refunded automatically if the provider reports a failure. If it stays Pending for a long time, send us the Transaction ID.', 'long take time wait delivery slow minutes duration'],
+  ['main', 'I paid but my wallet was not credited', 'Wallets are credited only after Flutterwave confirms the payment. Open the app again so it can verify the payment. If it is still not credited after a few minutes, send us the payment reference or Transaction ID and a human agent will check.', 'paid payment credited wallet balance missing reference flutterwave'],
+  ['other', 'Are there any fees?', 'Purchases cost the price shown before you confirm. Exchange shows its fee in your quote. Withdrawals have a small fee shown when you submit.', 'fee fees charge charges cost price commission'],
+  ['other', 'How does the referral code work?', 'Every account has a referral code in Profile. Friends can enter it when registering or use your invite link. Referral rewards are not active yet.', 'refer referral invite code friend bonus reward'],
+  ['sms', 'How do I use Bulk SMS or Exam PINs?', 'Tap Bulk SMS or Education on Home and follow the steps. These services open when their providers are connected. Anything marked Soon is not open yet.', 'sms bulk bundle exam waec bece pin voucher education'],
+];
+async function seedFaq(DB) {
+  if ((await DB.prepare('SELECT COUNT(*) n FROM faq').first()).n) return;
+  await DB.batch(FAQ.map((f, i) => DB.prepare('INSERT INTO faq(cat,q,a,kw,sort,active) VALUES(?,?,?,?,?,1)').bind(f[0], f[1], f[2], f[3], i)));
+}
+
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+const STOP = new Set('the a an is to my i me how do can what of in on for and it you your please with am are this that have has be at from there any'.split(' '));
+const first = n => String(n || '').trim().split(/\s+/)[0] || 'there';
+const pj = (s, d = {}) => { try { return JSON.parse(s) ?? d; } catch { return d; } };
+const money = c => 'GH₵ ' + (c / 100).toFixed(2);
+
+async function limit(DB, k, max, win) {
+  const w = Math.floor(now() / win);
+  const r = await DB.prepare('INSERT INTO rl(k,n,w) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN w=? THEN n+1 ELSE 1 END,w=? RETURNING n').bind(k, w, w, w).first();
+  return r.n <= max;
+}
+function readImg(img) { // data URL -> validated image or null (type, size, real file signature)
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(img || '');
+  if (!m) return null;
+  const b = m[2], size = Math.floor(b.length * 3 / 4);
+  if (size > 700000 || b.length < 24) return null;
+  const h = atob(b.slice(0, 24));
+  const ok = m[1] === 'image/jpeg' ? h.startsWith('\xff\xd8\xff') : m[1] === 'image/png' ? h.startsWith('\x89PNG') : h.startsWith('RIFF') && h.slice(8, 12) === 'WEBP';
+  return ok ? { mime: m[1], b64: b, size } : null;
+}
+async function saveAtt(DB, conv, uid, im) {
+  const id = crypto.randomUUID().replace(/-/g, '');
+  await DB.prepare('INSERT INTO attach(id,conv,user_id,mime,size,data,created) VALUES(?,?,?,?,?,?,?)').bind(id, conv, uid, im.mime, im.size, im.b64, now()).run();
+  return id;
+}
+async function fileResp(DB, id, allow) {
+  const a = await DB.prepare('SELECT * FROM attach WHERE id=?').bind(String(id || '')).first();
+  if (!a || !a.data || !(await allow(a))) return null;
+  const bin = atob(a.data), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Response(u8, { headers: { 'content-type': a.mime, 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=3600' } });
+}
+async function addMsg(DB, conv, who, body, o = {}) {
+  const t = now();
+  const r = await DB.prepare('INSERT OR IGNORE INTO msgs(mid,conv,who,agent_id,body,att,meta,created) VALUES(?,?,?,?,?,?,?,?)').bind(o.mid || null, conv, who, o.agent ?? null, body || '', o.att || null, o.meta ? JSON.stringify(o.meta) : null, t).run();
+  if (r.meta.changes === 1) await DB.prepare('UPDATE convs SET last_msg=? WHERE id=?').bind(t, conv).run();
+  return r.meta.changes === 1 ? r.meta.last_row_id : null;
+}
+
+// ---------- agent availability + automatic assignment ----------
+async function avail(DB) {
+  const rows = (await DB.prepare("SELECT a.id,a.status,a.last_seen,a.max_chats,(SELECT COUNT(*) FROM convs c WHERE c.agent_id=a.id AND c.status='active') n FROM agents a WHERE a.active=1").all()).results;
+  const fresh = rows.filter(r => r.last_seen > now() - AV_MS), on = fresh.filter(r => r.status === 'online');
+  return { state: on.length ? 'online' : fresh.some(r => r.status === 'away') ? 'away' : 'offline', online: on.length, free: on.filter(r => r.n < r.max_chats), rows: fresh };
+}
+async function assign(DB, H, cid, agent, by, kind) {
+  const cv = await DB.prepare('SELECT user_id,agent_id FROM convs WHERE id=?').bind(cid).first();
+  await DB.batch([
+    DB.prepare("UPDATE convs SET agent_id=?,status='active',accepted=COALESCE(accepted,?) WHERE id=?").bind(agent, now(), cid),
+    DB.prepare('INSERT INTO cassign(conv,from_agent,to_agent,by_actor,kind,created) VALUES(?,?,?,?,?,?)').bind(cid, cv.agent_id ?? null, agent, by, kind, now()),
+  ]);
+  return cv;
+}
+async function dispatch(DB, H) {
+  const av = await avail(DB);
+  if (!av.free.length) return;
+  const load = Object.fromEntries(av.free.map(a => [a.id, a.n])), cap = Object.fromEntries(av.free.map(a => [a.id, a.max_chats]));
+  const q = (await DB.prepare("SELECT id,user_id FROM convs WHERE status='waiting' AND agent_id IS NULL ORDER BY queued LIMIT 20").all()).results;
+  for (const c of q) {
+    const pick = Object.keys(load).filter(k => load[k] < cap[k]).sort((x, y) => load[x] - load[y])[0];
+    if (!pick) break;
+    const r = await DB.prepare("UPDATE convs SET agent_id=?,status='active',accepted=? WHERE id=? AND status='waiting' AND agent_id IS NULL").bind(+pick, now(), c.id).run();
+    if (r.meta.changes !== 1) continue;
+    load[pick]++;
+    await DB.prepare('INSERT INTO cassign(conv,from_agent,to_agent,by_actor,kind,created) VALUES(?,?,?,?,?,?)').bind(c.id, null, +pick, 'auto', 'auto', now()).run();
+    await addMsg(DB, c.id, 'system', 'A support agent has joined this chat and will reply shortly.');
+    await H.notify(DB, c.user_id, 'A support agent has accepted your chat.');
+  }
+}
+
+// ---------- the support bot ----------
+async function txnSay(DB, uid, id) {
+  const t = await DB.prepare('SELECT id,kind,title,amount,status FROM txns WHERE id=? AND user_id=?').bind(id, uid).first();
+  if (!t) return null;
+  const nm = SN[t.kind] || t.title || 'Transaction', a = money(t.amount);
+  if (t.status === 'success') return `${nm} ${t.id} for ${a} is marked Successful. If the service did not arrive, send me the recipient number and a human agent will check it with the provider.`;
+  if (t.status === 'pending' || t.status === 'processing') return `${nm} ${t.id} (${a}) is still ${t.status}. We are waiting for the provider to confirm. If the provider reports a failure, the amount is refunded to your wallet automatically. Please wait a few minutes and do not pay twice.`;
+  const rf = await DB.prepare("SELECT 1 a FROM ledger WHERE ref=? AND kind='refund'").bind(t.id).first();
+  return rf ? `${nm} ${t.id} (${a}) failed and the amount was returned to your Main Wallet. You can try again.` : `${nm} ${t.id} (${a}) is marked Failed. If you were charged, a human agent will confirm what happened to the money. Please type "agent".`;
+}
+async function humanSay(DB, cv) {
+  const f = await DB.prepare('SELECT agent_id,queued FROM convs WHERE id=?').bind(cv.id).first();
+  if (f.agent_id) return 'A human agent is assigned to your chat and will reply here shortly. You can keep adding details meanwhile.';
+  const av = await avail(DB);
+  if (av.state !== 'online') return 'Our human team is offline right now. Your message is saved and a human will reply in this chat when they are back. You will get a notification.';
+  const pos = (await DB.prepare("SELECT COUNT(*) n FROM convs WHERE status='waiting' AND queued<=?").bind(f.queued).first()).n;
+  return `A human agent will join as soon as one is free. You are number ${pos} in the queue.`;
+}
+async function botReply(DB, cv, user, text, hasImg) {
+  const t = norm(text), toks = [...new Set(t.split(/\s+/).filter(w => w.length > 1 && !STOP.has(w)))];
+  if (/\b\d{4,6}\b/.test(text) && /\b(pin|password|otp|code)\b/.test(t)) return { body: 'Please do not share your PIN, password or OTP here. ICEsub staff will never ask for them. If you already shared one, tell a human agent so we can secure your account.' };
+  if (hasImg && !text) return { body: 'Thanks, I have saved your screenshot for our team. Please describe what happened and include the Transaction ID if you have it.' };
+  const id = (text.toUpperCase().match(/\b[TFXW](?=[0-9A-Z]*\d)[0-9A-Z]{9,13}\b/) || [])[0];
+  if (id) return { body: (await txnSay(DB, cv.user_id, id)) || `I could not find ${id} on your account. Please open Transaction, tap the purchase, and send the exact ID.` };
+  if (/\b(agent|human|representative|operator|staff|customer care|real person)\b/.test(t)) return { body: await humanSay(DB, cv) };
+  if (/\b(thank|thanks|thx)\b/.test(t)) return { body: 'You are welcome! If you need anything else, just type it here.' };
+  if (/^(hi|hello|hey|good (morning|afternoon|evening)|salam|sannu)\b/.test(t) && toks.length <= 3) return { body: `Hello ${first(user.name)}! Tell me what you need help with, or tap an option below.`, meta: { chips: MAIN_CHIPS } };
+  if (/\b(status|check|track)\b/.test(t) && /\b(transaction|order|purchase|payment)\b/.test(t)) {
+    if (cv.txn) return { body: (await txnSay(DB, cv.user_id, cv.txn)) || 'Please send me the Transaction ID.' };
+    return { body: 'Please send me the Transaction ID. Open Transaction, tap the purchase and copy the ID that starts with T.' };
+  }
+  const faqs = (await DB.prepare('SELECT id,cat,q,a,kw FROM faq WHERE active=1').all()).results;
+  let best = null, bs = 0;
+  for (const f of faqs) {
+    const kw = norm(f.kw).split(/\s+/).filter(Boolean), qs = norm(f.q).split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
+    let s = 0;
+    for (const w of toks) { const st = w.slice(0, 5); if (kw.some(k => k.slice(0, 5) === st)) s += 2; else if (qs.some(k => k.slice(0, 5) === st)) s += 1; }
+    if (s && f.cat === cv.cat) s += 0.5;
+    if (s > bs) { bs = s; best = f; }
+  }
+  if (best && bs >= 2) return { body: best.a + '\n\nIf that did not solve it, type "agent" and a human will help.', meta: { chips: ['Talk to a human'] } };
+  return { body: 'I am not sure I understood. Please pick an option below or describe the problem in a few words. A human agent will also read this chat.', meta: { chips: MAIN_CHIPS } };
+}
+
+async function chatUnread(DB, uid) {
+  return (await DB.prepare("SELECT COUNT(*) n FROM msgs m JOIN convs c ON c.id=m.conv WHERE c.user_id=? AND m.who='human' AND m.read_at IS NULL").bind(uid).first()).n;
+}
+
+// ---------- customer API ----------
+async function customerSupport({ req, env, u, b, user, H }) {
+  const DB = env.DB, p = u.pathname, q = u.searchParams, { J, err } = H;
+  if (p === '/api/faq') return J((await DB.prepare('SELECT id,cat,q,a FROM faq WHERE active=1 ORDER BY sort,id').all()).results);
+  if (!p.startsWith('/api/support/')) return null;
+  const own = id => DB.prepare('SELECT * FROM convs WHERE id=? AND user_id=?').bind(String(id || ''), user.id).first();
+
+  if (p === '/api/support/home') {
+    const av = await avail(DB);
+    const convs = (await DB.prepare(`SELECT c.id,c.cat,c.status,c.created,c.last_msg,c.offline,c.human_at,
+      (SELECT COUNT(*) FROM msgs m WHERE m.conv=c.id AND m.who='human' AND m.read_at IS NULL) unread,
+      (SELECT CASE WHEN m.att IS NOT NULL THEN 'Photo' ELSE m.body END FROM msgs m WHERE m.conv=c.id AND m.who<>'system' ORDER BY m.id DESC LIMIT 1) prev
+      FROM convs c WHERE c.user_id=? ORDER BY c.last_msg DESC LIMIT 50`).bind(user.id).all()).results;
+    return J({ av: { state: av.state, busy: av.state === 'online' && !av.free.length }, contact: pj(await H.setting(DB, 'contact', '{}')), convs, cats: Object.fromEntries(Object.entries(CATS).map(([k, v]) => [k, v[0]])) });
+  }
+  if (p === '/api/support/start') {
+    const cat = CATS[b.cat] ? b.cat : null;
+    if (!cat) return err('Please choose a topic');
+    const open = await DB.prepare("SELECT id FROM convs WHERE user_id=? AND status IN('waiting','active') LIMIT 1").bind(user.id).first();
+    if (open) return J({ id: open.id, resumed: true });
+    if (!await limit(DB, 'cs:' + user.id, 6, 3600000)) return err('Too many chats started. Please try again later.', 429);
+    let txn = String(b.txn || '').trim().toUpperCase().slice(0, 24) || null;
+    if (txn && !await DB.prepare('SELECT 1 a FROM txns WHERE id=? AND user_id=?').bind(txn, user.id).first()) return err('That Transaction ID was not found on your account');
+    const av = await avail(DB), id = H.rid('C'), offline = av.state === 'online' ? 0 : 1, t = now();
+    await DB.prepare("INSERT INTO convs(id,user_id,cat,txn,status,offline,created,queued,last_msg) VALUES(?,?,?,?,'waiting',?,?,?,?)").bind(id, user.id, cat, txn, offline, t, t, t).run();
+    await addMsg(DB, id, 'bot', `Hello ${first(user.name)}! I am ICEsub Support Bot. I can help right away, and a human agent will join when one is available.` + (offline ? '\n\nOur human team is offline right now. Leave your message here and a human will reply in this chat when they are back.' : '') + `\n\n${CATS[cat][1]}\n\n${SAFE}`, { meta: { chips: CATS[cat][2] } });
+    if (txn) await addMsg(DB, id, 'bot', (await txnSay(DB, user.id, txn)) || '');
+    await dispatch(DB, H);
+    return J({ id });
+  }
+  if (p === '/api/support/poll') {
+    const cv = await own(q.get('c'));
+    if (!cv) return err('Conversation not found', 404);
+    const after = +q.get('after') || 0, t = now();
+    const rows = (await DB.prepare('SELECT id,mid,who,body,att,meta,created FROM msgs WHERE conv=? AND id>? ORDER BY id LIMIT 100').bind(cv.id, after).all()).results;
+    const upTo = Math.max(after, rows.length ? rows[rows.length - 1].id : 0), ops = [];
+    if (upTo) ops.push(DB.prepare("UPDATE msgs SET delivered=? WHERE conv=? AND who<>'customer' AND delivered IS NULL AND id<=?").bind(t, cv.id, upTo));
+    if (q.get('seen') === '1' && upTo) ops.push(DB.prepare("UPDATE msgs SET read_at=?,delivered=COALESCE(delivered,?) WHERE conv=? AND who<>'customer' AND read_at IS NULL AND id<=?").bind(t, t, cv.id, upTo));
+    if (ops.length) await DB.batch(ops);
+    const rc = await DB.prepare("SELECT MAX(CASE WHEN delivered IS NOT NULL THEN id END) d,MAX(CASE WHEN read_at IS NOT NULL THEN id END) r FROM msgs WHERE conv=? AND who='customer'").bind(cv.id).first();
+    const av = await avail(DB);
+    const pos = cv.status === 'waiting' && av.state === 'online' ? (await DB.prepare("SELECT COUNT(*) n FROM convs WHERE status='waiting' AND queued<=?").bind(cv.queued).first()).n : null;
+    const rated = !!await DB.prepare('SELECT 1 a FROM ratings WHERE conv=?').bind(cv.id).first();
+    return J({ msgs: rows.map(m => ({ ...m, meta: pj(m.meta, null) })), rc: { d: rc.d || 0, r: rc.r || 0 }, conv: { id: cv.id, status: cv.status, cat: cv.cat, offline: !!cv.offline, human: !!cv.human_at, agent: !!cv.agent_id, pos, av: av.state, typing: cv.a_typing > t - TYPE_MS, rated, canReopen: cv.status === 'resolved' && (cv.closed || 0) > t - REOPEN_MS } });
+  }
+  if (p === '/api/support/send') {
+    const cv = await own(b.c);
+    if (!cv) return err('Conversation not found', 404);
+    if (cv.status === 'resolved' || cv.status === 'closed') return err('This conversation is closed', 409);
+    const mid = String(b.mid || ''), body = String(b.body || '').trim().slice(0, 2000);
+    if (!/^[A-Za-z0-9_-]{8,40}$/.test(mid)) return err('Bad message id');
+    if (!body && !b.img) return err('Type a message first');
+    if (!await limit(DB, 'sm:' + user.id, 40, 60000)) return err('You are sending messages too fast. Please slow down.', 429);
+    let att = null;
+    if (b.img) {
+      const im = readImg(b.img);
+      if (!im) return err('Only JPG, PNG or WebP images up to 700 KB are allowed');
+      if (!await limit(DB, 'su:' + user.id, 10, 600000)) return err('Too many uploads. Please wait a few minutes.', 429);
+      const dup = await DB.prepare('SELECT id FROM msgs WHERE conv=? AND mid=?').bind(cv.id, mid).first();
+      if (!dup) att = await saveAtt(DB, cv.id, user.id, im);
+    }
+    const id = await addMsg(DB, cv.id, 'customer', body, { mid, att });
+    if (id === null) return J({ dup: true, id: (await DB.prepare('SELECT id FROM msgs WHERE conv=? AND mid=?').bind(cv.id, mid).first()).id });
+    await DB.prepare('UPDATE convs SET c_typing=0 WHERE id=?').bind(cv.id).run();
+    if (!cv.human_at) {
+      const r = await botReply(DB, cv, user, body, !!att);
+      await addMsg(DB, cv.id, 'bot', r.body, { meta: r.meta });
+    }
+    return J({ id });
+  }
+  if (p === '/api/support/typing') { await DB.prepare("UPDATE convs SET c_typing=? WHERE id=? AND user_id=? AND status IN('waiting','active')").bind(now(), String(b.c || ''), user.id).run(); return J({ ok: 1 }); }
+  if (p === '/api/support/end') {
+    const cv = await own(b.c);
+    if (!cv) return err('Conversation not found', 404);
+    if (cv.status !== 'waiting' && cv.status !== 'active') return J({ ok: 1 });
+    const st = cv.status === 'waiting' && !cv.agent_id ? 'closed' : 'resolved';
+    await DB.prepare('UPDATE convs SET status=?,closed=?,closed_by=? WHERE id=?').bind(st, now(), 'customer', cv.id).run();
+    await addMsg(DB, cv.id, 'system', st === 'closed' ? 'You cancelled your support request.' : 'You ended this chat.');
+    await dispatch(DB, H);
+    return J({ ok: 1, status: st });
+  }
+  if (p === '/api/support/reopen') {
+    const cv = await own(b.c);
+    if (!cv || cv.status !== 'resolved' || (cv.closed || 0) < now() - REOPEN_MS) return err('This conversation cannot be reopened. Please start a new chat.', 409);
+    if (await DB.prepare("SELECT 1 a FROM convs WHERE user_id=? AND status IN('waiting','active')").bind(user.id).first()) return err('You already have an open conversation', 409);
+    const av = await avail(DB), t = now();
+    await DB.prepare("UPDATE convs SET status='waiting',agent_id=NULL,queued=?,closed=NULL,closed_by=NULL,offline=? WHERE id=?").bind(t, av.state === 'online' ? 0 : 1, cv.id).run();
+    await addMsg(DB, cv.id, 'system', 'You reopened this conversation.');
+    await dispatch(DB, H);
+    return J({ ok: 1 });
+  }
+  if (p === '/api/support/rate') {
+    const cv = await own(b.c), stars = Math.round(+b.stars);
+    if (!cv || (cv.status !== 'resolved' && cv.status !== 'closed')) return err('Conversation not found', 404);
+    if (!(stars >= 1 && stars <= 5)) return err('Choose 1 to 5 stars');
+    await DB.prepare('INSERT OR IGNORE INTO ratings(conv,user_id,agent_id,stars,comment,created) VALUES(?,?,?,?,?,?)').bind(cv.id, user.id, cv.agent_id ?? null, stars, String(b.comment || '').trim().slice(0, 500), now()).run();
+    return J({ ok: 1 });
+  }
+  if (p === '/api/support/file') {
+    const r = await fileResp(DB, q.get('id'), a => a.user_id === user.id);
+    return r || err('File not found', 404);
+  }
+  return null;
+}
+
+// ---------- agent + admin API ----------
+async function actor(req, env, H) {
+  const ak = req.headers.get('x-admin-key');
+  if (env.ADMIN_KEY && ak && await H.mac(ak, env) === await H.mac(env.ADMIN_KEY, env)) return { role: 'super', id: 0, name: 'Super Admin', tag: 'super' };
+  const [id, exp, sig] = (req.headers.get('x-agent-token') || '').split('.');
+  if (!sig || +exp < now() || sig !== await H.mac('agent:' + id + '.' + exp, env)) return null;
+  const a = await env.DB.prepare('SELECT id,username,name,role,active FROM agents WHERE id=?').bind(+id).first();
+  return a && a.active ? { role: a.role, id: a.id, name: a.name, tag: 'agent:' + a.id + ':' + a.username } : null;
+}
+async function agentApi({ req, env, u, b, H }) {
+  const DB = env.DB, p = u.pathname, q = u.searchParams, { J, err } = H;
+  if (p === '/api/agent/login') {
+    const un = String(b.username || '').trim().toLowerCase().slice(0, 30), ip = req.headers.get('cf-connecting-ip') || 'x';
+    if (!await limit(DB, 'al:' + un, 8, 600000) || !await limit(DB, 'ai:' + ip, 30, 600000)) return err('Too many attempts. Try again in a few minutes.', 429);
+    const a = await DB.prepare('SELECT * FROM agents WHERE username=?').bind(un).first();
+    if (!a || !a.active || await H.pbk(String(b.password || ''), a.pws, env) !== a.pw) return err('Wrong username or password', 401);
+    const exp = now() + 12 * 3600000;
+    return J({ token: `${a.id}.${exp}.${await H.mac('agent:' + a.id + '.' + exp, env)}`, name: a.name, role: a.role });
+  }
+  const act = await actor(req, env, H);
+  if (!act) return err('Please sign in', 401);
+  const sup = act.role === 'super' || act.role === 'supervisor', isSuper = act.role === 'super', t = now();
+  const log = (action, target, detail) => DB.prepare('INSERT INTO audit(actor,action,target,detail,created) VALUES(?,?,?,?,?)').bind(act.tag, action, target || null, detail ? String(detail).slice(0, 300) : null, now()).run();
+  const getConv = id => DB.prepare('SELECT * FROM convs WHERE id=?').bind(String(id || '')).first();
+  const canAct = cv => cv && (sup || cv.agent_id === act.id);
+  const canView = cv => cv && (sup || cv.agent_id === act.id || cv.status === 'waiting');
+
+  if (p === '/api/agent/me') {
+    const me = act.id ? await DB.prepare('SELECT status,max_chats,shift FROM agents WHERE id=?').bind(act.id).first() : {};
+    return J({ id: act.id, name: act.name, role: act.role, ...me, contact: pj(await H.setting(DB, 'contact', '{}')), cats: Object.fromEntries(Object.entries(CATS).map(([k, v]) => [k, v[0]])) });
+  }
+  if (p === '/api/agent/poll') {
+    if (act.id) await DB.prepare('UPDATE agents SET last_seen=? WHERE id=?').bind(t, act.id).run();
+    await dispatch(DB, H);
+    if (Math.random() < 0.01) await DB.prepare('UPDATE attach SET data=\'\' WHERE created<? AND data<>\'\'').bind(t - FILE_KEEP_MS).run(); // retention: image files are removed after 90 days
+    const cnt = Object.fromEntries((await DB.prepare('SELECT status,COUNT(*) n FROM convs GROUP BY status').all()).results.map(r => [r.status, r.n]));
+    const av = await avail(DB);
+    const base = `SELECT c.id,c.cat,c.status,c.agent_id,c.created,c.closed,c.last_msg,u.name,a.name aname,
+      (SELECT COUNT(*) FROM msgs m WHERE m.conv=c.id AND m.who='customer' AND m.read_at IS NULL) unread,
+      (SELECT CASE WHEN m.att IS NOT NULL THEN 'Photo' ELSE m.body END FROM msgs m WHERE m.conv=c.id AND m.who IN('customer','human') ORDER BY m.id DESC LIMIT 1) prev
+      FROM convs c JOIN users u ON u.id=c.user_id LEFT JOIN agents a ON a.id=c.agent_id`;
+    const own = sup ? '' : ' AND c.agent_id=?', ob = sup ? [] : [act.id];
+    const waiting = (await DB.prepare(base.replace('c.id,', 'c.id,c.queued,c.offline,') + " WHERE c.status='waiting' ORDER BY c.queued LIMIT 50").all()).results;
+    const active = (await DB.prepare(base + " WHERE c.status='active'" + own + ' ORDER BY c.last_msg DESC LIMIT 100').bind(...ob).all()).results;
+    const recent = (await DB.prepare(base + " WHERE c.status IN('resolved','closed')" + own + ' ORDER BY c.closed DESC LIMIT 40').bind(...ob).all()).results;
+    const out = { stats: { active: cnt.active || 0, waiting: cnt.waiting || 0, resolved: cnt.resolved || 0, closed: cnt.closed || 0, online: av.online, agents: av.rows.length }, waiting, active, recent };
+    const cid = q.get('conv');
+    if (cid) {
+      const cv = await getConv(cid);
+      if (!canView(cv)) return err('Conversation not found', 404);
+      const after = +q.get('after') || 0, mine = cv.agent_id === act.id;
+      const msgs = (await DB.prepare("SELECT m.id,m.mid,m.who,m.agent_id,m.body,m.att,m.meta,m.created,m.delivered,m.read_at,a.name an FROM msgs m LEFT JOIN agents a ON a.id=m.agent_id WHERE m.conv=? AND m.id>? ORDER BY m.id LIMIT 200").bind(cv.id, after).all()).results;
+      if (mine) await DB.prepare("UPDATE msgs SET delivered=COALESCE(delivered,?),read_at=? WHERE conv=? AND who='customer' AND read_at IS NULL").bind(t, t, cv.id).run();
+      const notes = (await DB.prepare('SELECT n.id,n.body,n.created,a.name an FROM cnotes n LEFT JOIN agents a ON a.id=n.agent_id WHERE n.conv=? AND n.id>? ORDER BY n.id').bind(cv.id, +q.get('na') || 0).all()).results;
+      const rc = await DB.prepare("SELECT MAX(CASE WHEN delivered IS NOT NULL THEN id END) d,MAX(CASE WHEN read_at IS NOT NULL THEN id END) r FROM msgs WHERE conv=? AND who='human'").bind(cv.id).first();
+      out.conv = { id: cv.id, status: cv.status, cat: cv.cat, agent_id: cv.agent_id, human: !!cv.human_at, typing: cv.c_typing > t - TYPE_MS, mine, canAct: !!canAct(cv), rc: { d: rc.d || 0, r: rc.r || 0 } };
+      out.msgs = msgs.map(m => ({ ...m, meta: pj(m.meta, null) }));
+      out.notes = notes;
+    }
+    return J(out);
+  }
+  if (p === '/api/agent/conv') { // customer details for the agent (no passwords, PINs, OTPs, secrets or biometrics)
+    const cv = await getConv(q.get('id'));
+    if (!canView(cv)) return err('Conversation not found', 404);
+    const cu = await DB.prepare('SELECT id,name,phone,status,created FROM users WHERE id=?').bind(cv.user_id).first();
+    const history = (await DB.prepare("SELECT id,cat,status,created FROM convs WHERE user_id=? AND id<>? ORDER BY created DESC LIMIT 10").bind(cv.user_id, cv.id).all()).results;
+    const rating = await DB.prepare('SELECT stars,comment FROM ratings WHERE conv=?').bind(cv.id).first();
+    const out = { customer: { id: cu.id, name: cu.name, phone: cv.agent_id === act.id || sup ? cu.phone : null, status: cu.status, since: cu.created }, cat: CATS[cv.cat]?.[0] || cv.cat, txn: cv.txn, history, rating };
+    if (sup) out.wallets = (await DB.prepare('SELECT type,bal FROM wallets WHERE user_id=?').bind(cv.user_id).all()).results; // balances for supervisors only, read-only
+    return J(out);
+  }
+  if (p === '/api/agent/txn') { // transaction of THIS conversation's customer; delivery tokens/PINs are never shown to agents
+    const cv = await getConv(q.get('conv'));
+    if (!canView(cv)) return err('Conversation not found', 404);
+    const x = await DB.prepare('SELECT id,kind,title,amount,status,wallet,pref,created,meta FROM txns WHERE id=? AND user_id=?').bind(String(q.get('id') || '').trim().toUpperCase(), cv.user_id).first();
+    if (!x) return err('No such transaction for this customer', 404);
+    const m = pj(x.meta);
+    return J({ id: x.id, kind: SN[x.kind] || x.title, amount: x.amount, status: x.status, created: x.created, pref: x.pref, provider: m.provider || null, fields: m.fields || {}, message: m.message || '' });
+  }
+  if (p === '/api/agent/file') {
+    const r = await fileResp(DB, q.get('id'), async a => canView(await getConv(a.conv)));
+    return r || err('File not found', 404);
+  }
+  if (p === '/api/agent/agents') {
+    const rows = (await DB.prepare(`SELECT a.id,a.username,a.name,a.role,a.status,a.active,a.max_chats,a.shift,a.last_seen,
+      (SELECT COUNT(*) FROM convs c WHERE c.agent_id=a.id AND c.status='active') open,
+      (SELECT COUNT(*) FROM convs c WHERE c.agent_id=a.id AND c.status IN('resolved','closed')) done,
+      (SELECT AVG(c.human_at-c.queued) FROM convs c WHERE c.agent_id=a.id AND c.human_at IS NOT NULL) resp,
+      (SELECT AVG(r.stars) FROM ratings r WHERE r.agent_id=a.id) stars FROM agents a ORDER BY a.name`).all()).results;
+    return J(rows.map(r => ({ ...r, live: r.last_seen > t - AV_MS, resp: sup ? r.resp : undefined, done: sup ? r.done : undefined, stars: sup ? r.stars : undefined, username: sup ? r.username : undefined, shift: sup ? r.shift : undefined, last_seen: undefined })));
+  }
+  if (p === '/api/agent/ratings') {
+    if (!sup) return err('Not allowed', 403);
+    return J((await DB.prepare('SELECT r.conv,r.stars,r.comment,r.created,a.name agent FROM ratings r LEFT JOIN agents a ON a.id=r.agent_id ORDER BY r.created DESC LIMIT 100').all()).results);
+  }
+  if (p === '/api/agent/faq') { if (!isSuper) return err('Not allowed', 403); return J((await DB.prepare('SELECT * FROM faq ORDER BY sort,id').all()).results); }
+  if (p === '/api/agent/audit') { if (!isSuper) return err('Not allowed', 403); return J((await DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 150').all()).results); }
+
+  // ----- actions (POST) -----
+  if (p === '/api/agent/status') {
+    const st = ['online', 'away', 'offline'].includes(b.status) ? b.status : null, self = !(isSuper && b.agent), id = self ? act.id : +b.agent;
+    if (!st || !id) return err('Choose a status');
+    await DB.prepare(self ? 'UPDATE agents SET status=?,last_seen=? WHERE id=?' : 'UPDATE agents SET status=?,last_seen=last_seen WHERE id=?').bind(...(self ? [st, t, id] : [st, id])).run(); // an admin cannot fake another agent's presence
+    await log('status', 'agent:' + id, st);
+    await dispatch(DB, H);
+    return J({ ok: 1 });
+  }
+  if (p === '/api/agent/accept') {
+    if (!act.id) return err('Use Assign to give this chat to an agent');
+    const me = await DB.prepare("SELECT status,max_chats,(SELECT COUNT(*) FROM convs c WHERE c.agent_id=agents.id AND c.status='active') n FROM agents WHERE id=?").bind(act.id).first();
+    if (me.status !== 'online') return err('Set your status to Online to accept chats');
+    if (me.n >= me.max_chats) return err('You have reached your maximum number of chats');
+    const r = await DB.prepare("UPDATE convs SET agent_id=?,status='active',accepted=? WHERE id=? AND status='waiting' AND agent_id IS NULL").bind(act.id, t, String(b.conv || '')).run();
+    if (r.meta.changes !== 1) return err('Another agent already took this chat', 409);
+    const cv = await getConv(b.conv);
+    await DB.prepare('INSERT INTO cassign(conv,from_agent,to_agent,by_actor,kind,created) VALUES(?,?,?,?,?,?)').bind(cv.id, null, act.id, act.tag, 'accept', t).run();
+    await addMsg(DB, cv.id, 'system', 'A support agent has joined this chat and will reply shortly.');
+    await H.notify(DB, cv.user_id, 'A support agent has accepted your chat.');
+    await log('accept', cv.id);
+    return J({ ok: 1 });
+  }
+  if (p === '/api/agent/send') {
+    const cv = await getConv(b.conv);
+    if (!canAct(cv)) return err('Conversation not found', 404);
+    if (cv.status !== 'active') return err('Accept the chat first. Replies are only sent to active chats.', 409);
+    const mid = String(b.mid || ''), body = String(b.body || '').trim().slice(0, 2000);
+    if (!/^[A-Za-z0-9_-]{8,40}$/.test(mid) || (!body && !b.img)) return err('Type a message first');
+    if (!await limit(DB, 'ag:' + act.tag, 120, 60000)) return err('Slow down', 429);
+    let att = null;
+    if (b.img) {
+      const im = readImg(b.img);
+      if (!im) return err('Only JPG, PNG or WebP images up to 700 KB are allowed');
+      if (!await DB.prepare('SELECT 1 a FROM msgs WHERE conv=? AND mid=?').bind(cv.id, mid).first()) att = await saveAtt(DB, cv.id, cv.user_id, im);
+    }
+    const id = await addMsg(DB, cv.id, 'human', body, { mid, att, agent: act.id });
+    if (id === null) return J({ dup: true });
+    await DB.prepare('UPDATE convs SET human_at=COALESCE(human_at,?),a_typing=0 WHERE id=?').bind(t, cv.id).run();
+    if (await limit(DB, 'cn:' + cv.id, 1, 60000)) await H.notify(DB, cv.user_id, 'New reply from ICEsub Support.');
+    return J({ id });
+  }
+  if (p === '/api/agent/typing') { await DB.prepare("UPDATE convs SET a_typing=? WHERE id=? AND status='active'").bind(t, String(b.conv || '')).run(); return J({ ok: 1 }); }
+  if (p === '/api/agent/note') {
+    const cv = await getConv(b.conv), body = String(b.body || '').trim().slice(0, 1000);
+    if (!canAct(cv) || !body) return err('Write a note first');
+    await DB.prepare('INSERT INTO cnotes(conv,agent_id,body,created) VALUES(?,?,?,?)').bind(cv.id, act.id, body, t).run();
+    await log('note', cv.id);
+    return J({ ok: 1 });
+  }
+  if (p === '/api/agent/close') {
+    const cv = await getConv(b.conv), st = b.kind === 'closed' ? 'closed' : 'resolved';
+    if (!canAct(cv) || (cv.status !== 'active' && cv.status !== 'waiting')) return err('Conversation not found', 404);
+    await DB.prepare('UPDATE convs SET status=?,closed=?,closed_by=? WHERE id=?').bind(st, t, 'agent', cv.id).run();
+    await addMsg(DB, cv.id, 'system', st === 'resolved' ? 'This conversation was marked resolved.' : 'This conversation was closed.');
+    await H.notify(DB, cv.user_id, st === 'resolved' ? 'Your support chat was resolved. Tell us how we did.' : 'Your support chat was closed.');
+    await log(st === 'resolved' ? 'resolve' : 'close', cv.id);
+    await dispatch(DB, H);
+    return J({ ok: 1 });
+  }
+  if (p === '/api/agent/transfer' || p === '/api/agent/assign') {
+    const cv = await getConv(b.conv), to = +b.to, isAssign = p.endsWith('assign');
+    if (!cv || (isAssign ? !sup : !canAct(cv))) return err('Not allowed', 403);
+    if (cv.status !== 'active' && !(isAssign && cv.status === 'waiting')) return err('Conversation not found', 404);
+    if (to === cv.agent_id) return err('Choose a different agent');
+    const av = await avail(DB);
+    if (!av.free.some(a => a.id === to)) return err('That agent is not available (offline, away or at their chat limit)');
+    const old = cv.agent_id;
+    await assign(DB, H, cv.id, to, act.tag, isAssign ? 'assign' : 'transfer');
+    if (old) { await addMsg(DB, cv.id, 'system', 'Your chat was transferred to another support agent.'); await H.notify(DB, cv.user_id, 'Your chat was transferred to another support agent.'); }
+    else { await addMsg(DB, cv.id, 'system', 'A support agent has joined this chat and will reply shortly.'); await H.notify(DB, cv.user_id, 'A support agent has accepted your chat.'); }
+    await log(isAssign ? 'assign' : 'transfer', cv.id, 'to agent ' + to);
+    return J({ ok: 1 });
+  }
+  if (p === '/api/agent/reopen') {
+    if (!sup) return err('Not allowed', 403);
+    const cv = await getConv(b.conv);
+    if (!cv || (cv.status !== 'resolved' && cv.status !== 'closed')) return err('Conversation not found', 404);
+    if (await DB.prepare("SELECT 1 a FROM convs WHERE user_id=? AND status IN('waiting','active')").bind(cv.user_id).first()) return err('The customer already has an open chat', 409);
+    const av = await avail(DB);
+    await DB.prepare("UPDATE convs SET status='waiting',agent_id=NULL,queued=?,closed=NULL,closed_by=NULL,offline=? WHERE id=?").bind(t, av.state === 'online' ? 0 : 1, cv.id).run();
+    await addMsg(DB, cv.id, 'system', 'This conversation was reopened by support.');
+    await H.notify(DB, cv.user_id, 'Support reopened your conversation.');
+    await log('reopen', cv.id);
+    await dispatch(DB, H);
+    return J({ ok: 1 });
+  }
+  // ----- Super Admin only -----
+  if (p === '/api/agent/agent-save') {
+    if (!isSuper) return err('Only the Super Admin can manage agents', 403);
+    const un = String(b.username || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 60), role = b.role === 'supervisor' ? 'supervisor' : 'agent';
+    const max = Math.min(Math.max(Math.round(+b.max_chats) || 3, 1), 20), shift = String(b.shift || '').slice(0, 80), pw = String(b.password || '');
+    if (pw && pw.length < 8) return err('Password must be at least 8 characters');
+    if (b.id) {
+      const sets = ['name=?', 'role=?', 'max_chats=?', 'shift=?', 'active=?'], args = [name, role, max, shift, b.active === false || b.active === 0 ? 0 : 1];
+      if (pw) { const s = H.rnd(); sets.push('pw=?', 'pws=?'); args.push(await H.pbk(pw, s, env), s); }
+      await DB.prepare(`UPDATE agents SET ${sets.join(',')} WHERE id=?`).bind(...args, +b.id).run();
+      if (b.active === false || b.active === 0) await DB.prepare("UPDATE agents SET status='offline' WHERE id=?").bind(+b.id).run();
+      await log('agent-update', 'agent:' + b.id);
+    } else {
+      if (!/^[a-z][a-z0-9_]{2,19}$/.test(un) || !name || !pw) return err('Username (3-20 letters/numbers), name and a password of 8+ characters are required');
+      const s = H.rnd();
+      try { await DB.prepare('INSERT INTO agents(username,name,pw,pws,role,max_chats,shift,created) VALUES(?,?,?,?,?,?,?,?)').bind(un, name, await H.pbk(pw, s, env), s, role, max, shift, t).run(); } catch { return err('That username is taken'); }
+      await log('agent-create', 'agent:' + un);
+    }
+    return J({ ok: 1 });
+  }
+  if (p === '/api/agent/faq-save') {
+    if (!isSuper) return err('Not allowed', 403);
+    const f = [String(b.cat || 'other').slice(0, 20), String(b.q || '').trim().slice(0, 200), String(b.a || '').trim().slice(0, 2000), String(b.kw || '').slice(0, 300), Math.round(+b.sort) || 0, b.active === false || b.active === 0 ? 0 : 1];
+    if (!f[1] || !f[2]) return err('Question and answer are required');
+    if (b.id) await DB.prepare('UPDATE faq SET cat=?,q=?,a=?,kw=?,sort=?,active=? WHERE id=?').bind(...f, +b.id).run();
+    else await DB.prepare('INSERT INTO faq(cat,q,a,kw,sort,active) VALUES(?,?,?,?,?,?)').bind(...f).run();
+    await log('faq-save', 'faq:' + (b.id || 'new'));
+    return J({ ok: 1 });
+  }
+  if (p === '/api/agent/faq-del') { if (!isSuper) return err('Not allowed', 403); await DB.prepare('DELETE FROM faq WHERE id=?').bind(+b.id).run(); await log('faq-delete', 'faq:' + b.id); return J({ ok: 1 }); }
+  if (p === '/api/agent/contact') {
+    if (!isSuper) return err('Not allowed', 403);
+    const c = Object.fromEntries(['phone', 'whatsapp', 'email', 'hours'].map(k => [k, String(b[k] || '').trim().slice(0, 80)]));
+    await DB.prepare("INSERT INTO settings(k,v) VALUES('contact',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(c)).run();
+    await log('contact-save');
+    return J({ ok: 1 });
+  }
+  return err('Not found', 404);
+}
+
+return { SUPPORT_SCHEMA, seedFaq, customerSupport, agentApi, chatUnread, readImg, limit };
+})();
+
+const H = { J, err, now, rid, pbk, mac, rnd, notify, setting }; // shared with the support code above
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    if (!u.pathname.startsWith('/api/')) return new Response(html, { headers: { 'content-type': 'text/html;charset=utf-8' } });
+    if (!u.pathname.startsWith('/api/')) { // index.html holds the customer app AND the support dashboard (/admin)
+      const adm = u.pathname.replace(/\/+$/, '') === '/admin';
+      return new Response(adm ? ADMIN : APP, { headers: { 'content-type': 'text/html;charset=utf-8', ...(adm ? { 'cache-control': 'no-store', 'x-frame-options': 'DENY' } : {}) } });
+    }
     if (!ready) {
-      await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s)));
+      await env.DB.batch([...SCHEMA, ...SUPPORT_SCHEMA].map(s => env.DB.prepare(s)));
       for (const c of ['email TEXT', 'username TEXT', 'ref_code TEXT', 'referred_by INT']) await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + c).run().catch(() => {}); // for databases made before these columns
-      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'txns ADD COLUMN rcpt TEXT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
+      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'users ADD COLUMN sess_min INT DEFAULT 0', 'txns ADD COLUMN rcpt TEXT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
       await env.DB.batch(IDX.map(s => env.DB.prepare(s)));
+      await seedFaq(env.DB);
       ready = 1;
     }
     try { return await route(req, env, u); } catch (e) { console.log(String(e)); return err('Something went wrong. Try again.', 500); }
@@ -149,6 +678,7 @@ export default {
 async function route(req, env, u) {
   const DB = env.DB, p = u.pathname;
   const b = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  if (p.startsWith('/api/agent/')) return agentApi({ req, env, u, b, H }); // support agents and the Super Admin
 
   if (p === '/api/register') {
     const name = String(b.name || '').trim(), phone = String(b.phone || '').trim(), em = String(b.email || '').trim().toLowerCase(), un = String(b.username || '').trim().toLowerCase(), { password, pin } = b;
@@ -294,12 +824,33 @@ async function route(req, env, u) {
   if (!sig || +exp < now() || sig !== await mac(uid + '.' + exp, env)) return err('Please log in again', 401);
   const user = await DB.prepare('SELECT * FROM users WHERE id=?').bind(+uid).first();
   if (!user || user.status !== 'active') return err('Account suspended', 403);
+  if (+exp - 2592e6 < (user.sess_min || 0)) return err('Please log in again', 401); // session ended by Log Out
+  if (p.startsWith('/api/support/') || p === '/api/faq') { const r = await customerSupport({ req, env, u, b, user, H }); if (r) return r; }
+
+  // ---- Profile: picture and Log Out (a customer can only ever touch their own record) ----
+  if (p === '/api/profile/avatar') {
+    if (req.method === 'POST') {
+      const im = readImg(b.img);
+      if (!im || im.size > 400000) return err('Please choose a JPG, PNG or WebP picture under 400 KB');
+      if (!await limit(DB, 'av:' + user.id, 10, 3600000)) return err('Too many changes. Please try again later.', 429);
+      const t = now();
+      await DB.prepare('INSERT INTO avatars(user_id,mime,data,updated) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET mime=excluded.mime,data=excluded.data,updated=excluded.updated').bind(user.id, im.mime, im.b64, t).run();
+      return J({ ok: 1, v: t });
+    }
+    const a = await DB.prepare('SELECT mime,data FROM avatars WHERE user_id=?').bind(user.id).first();
+    if (!a) return err('No profile picture', 404);
+    const bin = atob(a.data), px = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) px[i] = bin.charCodeAt(i);
+    return new Response(px, { headers: { 'content-type': a.mime, 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-cache' } });
+  }
+  if (p === '/api/profile/avatar-remove') { await DB.prepare('DELETE FROM avatars WHERE user_id=?').bind(user.id).run(); return J({ ok: 1 }); }
+  if (p === '/api/logout') { await DB.prepare('UPDATE users SET sess_min=? WHERE id=?').bind(now(), user.id).run(); return J({ ok: 1 }); }
 
   if (p === '/api/me') {
     const w = (await DB.prepare('SELECT type,bal FROM wallets WHERE user_id=?').bind(user.id).all()).results;
     const bal = t => w.find(x => x.type === t)?.bal || 0;
     const bio = (await DB.prepare('SELECT COUNT(*) n FROM creds WHERE user_id=?').bind(user.id).first()).n > 0;
-    return J({ name: user.name, phone: user.phone, email: user.email, username: user.username, ref_code: user.ref_code, bio, main: bal('main'), exchange: bal('exchange') });
+    return J({ name: user.name, phone: user.phone, email: user.email, username: user.username, ref_code: user.ref_code, bio, status: user.status, avatar: (await DB.prepare('SELECT updated FROM avatars WHERE user_id=?').bind(user.id).first())?.updated || null, main: bal('main'), exchange: bal('exchange'), chat_unread: await chatUnread(DB, user.id) });
   }
   if (p === '/api/bio/begin') {
     const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
