@@ -11,10 +11,10 @@ fallthrough = true
 [[d1_databases]]
 binding = "DB"
 database_name = "icesub"
-database_id = "PASTE_YOUR_D1_DATABASE_ID_HERE"
+database_id = "f29f279d-763a-4667-bba8-b26f552f9c4d"
 
 [vars]
-APP_URL = "https://icesub.YOUR-SUBDOMAIN.workers.dev"
+APP_URL = "https://icesub.umarsaraki96.workers.dev"
 
 # Secrets (set with: npx wrangler secret put NAME)
 #   SECRET       long random string (signs sessions, salts hashes)
