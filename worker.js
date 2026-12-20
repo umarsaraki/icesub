@@ -37,6 +37,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,subject TEXT,msg TEXT,status TEXT DEFAULT 'open',reply TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,msg TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS secrets(k TEXT PRIMARY KEY,v TEXT,updated INT)`,
+  `CREATE TABLE IF NOT EXISTS vaccounts(user_id INTEGER PRIMARY KEY,tx_ref TEXT UNIQUE,acct_no TEXT UNIQUE,bank TEXT,acct_name TEXT,flw_ref TEXT,order_ref TEXT,cur TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS webhook_events(id TEXT PRIMARY KEY,event TEXT,ref TEXT,status TEXT,note TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS avatars(user_id INTEGER PRIMARY KEY,mime TEXT,data TEXT,updated INT)`,
   `CREATE TABLE IF NOT EXISTS creds(id TEXT PRIMARY KEY,user_id INT,pub TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS chal(c TEXT PRIMARY KEY,uid INT,exp INT)`,
@@ -132,6 +135,68 @@ function hrow(r) {
   };
 }
 
+// ---- keys saved from the Admin panel (AES-GCM encrypted at rest with the SECRET variable) ----
+const RESERVED = new Set(['SECRET', 'ADMIN_KEY', 'ADMIN_EMAIL', 'DB', 'APP_URL']);
+const CORE = { FLW_SECRET: ['Flutterwave Secret Key', 1], FLW_PUBLIC: ['Flutterwave Public Key', 0], FLW_HASH: ['Webhook Secret Hash', 1] };
+let cfgCache = { t: 0, m: {} };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const aesKey = async env => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('icesub-keys:' + env.SECRET)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function encS(env, text) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(env), new TextEncoder().encode(text)))); }
+async function decS(env, s) { const [i, c] = s.split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(i) }, await aesKey(env), unb64(c))); }
+async function loadCfg(env, force) {
+  if (!force && now() - cfgCache.t < 15000) return cfgCache.m;
+  const m = {};
+  for (const r of (await env.DB.prepare('SELECT k,v FROM secrets').all()).results) { try { m[r.k] = await decS(env, r.v); } catch { } }
+  cfgCache = { t: now(), m };
+  return m;
+}
+async function withCfg(env, u) { // env + keys from the panel. APP_URL always follows the domain in use.
+  const m = await loadCfg(env), E = Object.create(env);
+  for (const k in m) if (!RESERVED.has(k)) Object.defineProperty(E, k, { value: m[k], enumerable: true });
+  Object.defineProperty(E, 'APP_URL', { value: u.origin, enumerable: true });
+  return E;
+}
+const auditLog = (DB, action, target, detail) => DB.prepare('INSERT INTO audit(actor,action,target,detail,created) VALUES(?,?,?,?,?)').bind('super', action, target || null, detail ? String(detail).slice(0, 300) : null, now()).run();
+// Super Admin = ADMIN_KEY (+ the ADMIN_EMAIL variable when it is set). Wrong attempts are counted per IP.
+async function isAdmin(req, env) {
+  const ak = req.headers.get('x-admin-key');
+  if (!ak || !env.ADMIN_KEY) return false;
+  const ip = req.headers.get('cf-connecting-ip') || 'x', w = Math.floor(now() / 600000);
+  const f = await env.DB.prepare('SELECT n FROM rl WHERE k=? AND w=?').bind('adm:' + ip, w).first();
+  if (f && f.n >= 20) return false;
+  const email = String(env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const okKey = await mac(ak, env) === await mac(env.ADMIN_KEY, env);
+  const okMail = !email || await mac(String(req.headers.get('x-admin-email') || '').trim().toLowerCase(), env) === await mac(email, env);
+  if (okKey && okMail) return true;
+  await limit(env.DB, 'adm:' + ip, 9999, 600000);
+  return false;
+}
+// ---- Main Wallet funding: one static GHS virtual account per customer (Flutterwave) ----
+async function vaDeposit(env, d) { // returns [status, note]; throws when Flutterwave cannot be reached (webhook is retried)
+  const DB = env.DB, va = d.tx_ref ? await DB.prepare('SELECT * FROM vaccounts WHERE tx_ref=?').bind(d.tx_ref).first() : null;
+  if (!va || !d.id) return ['unmatched', 'No customer owns reference ' + (d.tx_ref || '-')];
+  if (d.status && d.status !== 'successful') return ['done', 'payment not successful'];
+  const ref = 'V' + d.id;
+  if (await DB.prepare('SELECT 1 a FROM deposits WHERE ref=?').bind(ref).first()) return ['done', 'duplicate'];
+  if (!env.FLW_SECRET) throw new Error('Flutterwave secret key is not set');
+  const v = await fetch('https://api.flutterwave.com/v3/transactions/' + encodeURIComponent(d.id) + '/verify', { headers: { Authorization: 'Bearer ' + env.FLW_SECRET } }).then(r => r.json()).catch(() => null);
+  if (!v) throw new Error('Flutterwave verification unreachable');
+  const x = v.data || {}, amt = Math.round(+x.amount * 100) || 0, t = now();
+  const bad = v.status !== 'success' ? 'verification failed' : x.status !== 'successful' ? 'status ' + x.status : x.currency !== 'GHS' ? 'currency ' + x.currency : String(x.id) !== String(d.id) ? 'transaction id mismatch' : x.tx_ref !== va.tx_ref ? 'reference mismatch' : !(amt > 0) ? 'bad amount' : null;
+  if (bad) {
+    await DB.prepare("INSERT OR IGNORE INTO deposits(ref,user_id,kind,ghs,cur,pay,status,created,note,flw_ref) VALUES(?,?,'fund',?,?,?,'review',?,?,?)").bind(ref, va.user_id, Math.round(+d.amount * 100) || 0, d.currency || 'GHS', String(d.amount || ''), t, 'Could not verify: ' + bad, d.flw_ref || null).run();
+    return ['review', bad];
+  }
+  const res = await DB.batch([
+    DB.prepare("INSERT OR IGNORE INTO deposits(ref,user_id,kind,ghs,cur,pay,status,created,flw_ref) VALUES(?,?,'fund',?,'GHS',?,'success',?,?)").bind(ref, va.user_id, amt, String(x.amount), t, x.flw_ref || null),
+    DB.prepare("UPDATE wallets SET bal=bal+? WHERE user_id=? AND type='main' AND changes()=1").bind(amt, va.user_id),
+    led(DB, va.user_id, 'main', amt, ref, 'deposit'),
+    DB.prepare("INSERT OR IGNORE INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,'deposit','Wallet Deposit',?,'success','main',?,?)").bind(ref, va.user_id, amt, x.flw_ref || null, t),
+  ]);
+  if (res[0].meta.changes === 1) await notify(DB, va.user_id, 'Deposit received: GH₵ ' + (amt / 100).toFixed(2) + ' added to your Main Wallet. Ref ' + (x.flw_ref || ref));
+  return ['done', 'credited'];
+}
+
 const part = t => html.split(`<!--${t}-->`)[1].split(`<!--/${t}-->`)[0].trim();
 const APP = part('ICESUB_APP'), ADMIN = part('ICESUB_ADMIN');
 
@@ -180,7 +245,7 @@ const SUPPORT_SCHEMA = [
 
 // What the bot knows. Seeded once; Super Admin can edit it in the dashboard (FAQ tab).
 const FAQ = [
-  ['main', 'How do I fund my Main Wallet?', 'Go to Home and tap Fund Wallet (or Deposit). Enter an amount from GH₵ 1 to GH₵ 50,000 and continue to the secure Flutterwave page to pay with Mobile Money or card. Your wallet is credited only after the payment is verified, usually within a minute. If you paid and the balance has not changed, open the app again or send us your payment reference.', 'fund deposit top add load credit wallet main pay'],
+  ['main', 'How do I fund my Main Wallet?', 'Go to Home and tap Fund Wallet (or Deposit). The first time, tap Generate Static Account Number to get your own bank account number. Then transfer money to it from any bank or mobile money app. Use the same account number every time. Your Main Wallet is credited after the payment is verified with Flutterwave.', 'fund deposit top add load credit wallet main pay'],
   ['data', 'How do I buy a data bundle?', 'Tap Data Bundle on Home, choose the network, enter the phone number and the plan, then enter your Transaction PIN and confirm. The money is taken from your Main Wallet. A service marked Soon is not open yet.', 'data bundle mtn telecel vodafone airteltigo internet gb buy purchase'],
   ['airtime', 'How do I buy airtime?', 'Tap Airtime on Home, choose the network, enter the phone number and the amount, then enter your Transaction PIN. The money is taken from your Main Wallet. A service marked Soon is not open yet.', 'airtime credit recharge topup buy'],
   ['electricity', 'How do I pay my electricity bill?', 'Tap Electricity on Home, choose your provider, enter your meter number and the amount, then enter your Transaction PIN. When the provider returns a prepaid token, you will see it in the transaction details.', 'electricity ecg nedco meter token light prepaid power'],
@@ -193,13 +258,18 @@ const FAQ = [
   ['other', 'What if my transaction failed or is pending?', 'If a purchase fails, the amount is refunded to your Main Wallet automatically. Pending means the provider has not confirmed yet, so please wait a few minutes and do not pay twice. Open Transaction to see the status. If you were charged but did not receive the service, send us the Transaction ID.', 'failed fail pending deducted charged debited received delivered refund money stuck not working problem'],
   ['account', 'My account or PIN is locked', 'For security, repeated wrong password or PIN attempts lock the login or the PIN for a while. Wait for the lock to end, or type "agent" and a human will verify you and help.', 'locked lock suspended blocked attempts wrong'],
   ['other', 'How long does a purchase take?', 'Purchases are usually confirmed quickly. If the provider is slow, the transaction stays Pending and is refunded automatically if the provider reports a failure. If it stays Pending for a long time, send us the Transaction ID.', 'long take time wait delivery slow minutes duration'],
-  ['main', 'I paid but my wallet was not credited', 'Wallets are credited only after Flutterwave confirms the payment. Open the app again so it can verify the payment. If it is still not credited after a few minutes, send us the payment reference or Transaction ID and a human agent will check.', 'paid payment credited wallet balance missing reference flutterwave'],
+  ['main', 'I paid but my wallet was not credited', 'Wallets are credited only after Flutterwave confirms the payment. Check that you sent the money to your own ICEsub account number (Home, Fund Wallet). If it is still not credited after a few minutes, send us the transfer amount, time and reference and a human agent will check.', 'paid payment credited wallet balance missing reference flutterwave'],
   ['other', 'Are there any fees?', 'Purchases cost the price shown before you confirm. Exchange shows its fee in your quote. Withdrawals have a small fee shown when you submit.', 'fee fees charge charges cost price commission'],
   ['other', 'How does the referral code work?', 'Every account has a referral code in Profile. Friends can enter it when registering or use your invite link. Referral rewards are not active yet.', 'refer referral invite code friend bonus reward'],
   ['sms', 'How do I use Bulk SMS or Exam PINs?', 'Tap Bulk SMS or Education on Home and follow the steps. These services open when their providers are connected. Anything marked Soon is not open yet.', 'sms bulk bundle exam waec bece pin voucher education'],
 ];
+const FUND_NEW = 'Go to Home and tap Fund Wallet (or Deposit). The first time, tap Generate Static Account Number to get your own bank account number. Then transfer money to it from any bank or mobile money app. Use the same account number every time. Your Main Wallet is credited after the payment is verified with Flutterwave.', FUND_OLD = 'Go to Home and tap Fund Wallet (or Deposit). Enter an amount from GH₵ 1 to GH₵ 50,000 and continue to the secure Flutterwave page to pay with Mobile Money or card. Your wallet is credited only after the payment is verified, usually within a minute. If you paid and the balance has not changed, open the app again or send us your payment reference.', PAID_NEW = 'Wallets are credited only after Flutterwave confirms the payment. Check that you sent the money to your own ICEsub account number (Home, Fund Wallet). If it is still not credited after a few minutes, send us the transfer amount, time and reference and a human agent will check.', PAID_OLD = 'Wallets are credited only after Flutterwave confirms the payment. Open the app again so it can verify the payment. If it is still not credited after a few minutes, send us the payment reference or Transaction ID and a human agent will check.';
 async function seedFaq(DB) {
-  if ((await DB.prepare('SELECT COUNT(*) n FROM faq').first()).n) return;
+  if ((await DB.prepare('SELECT COUNT(*) n FROM faq').first()).n) { // databases made before the static account: refresh the two funding answers only if nobody edited them
+    await DB.prepare('UPDATE faq SET a=? WHERE a=?').bind(FUND_NEW, FUND_OLD).run();
+    await DB.prepare('UPDATE faq SET a=? WHERE a=?').bind(PAID_NEW, PAID_OLD).run();
+    return;
+  }
   await DB.batch(FAQ.map((f, i) => DB.prepare('INSERT INTO faq(cat,q,a,kw,sort,active) VALUES(?,?,?,?,?,1)').bind(f[0], f[1], f[2], f[3], i)));
 }
 
@@ -429,7 +499,7 @@ async function customerSupport({ req, env, u, b, user, H }) {
 // ---------- agent + admin API ----------
 async function actor(req, env, H) {
   const ak = req.headers.get('x-admin-key');
-  if (env.ADMIN_KEY && ak && await H.mac(ak, env) === await H.mac(env.ADMIN_KEY, env)) return { role: 'super', id: 0, name: 'Super Admin', tag: 'super' };
+  if (ak && await H.isAdmin(req, env)) return { role: 'super', id: 0, name: 'Super Admin', tag: 'super' };
   const [id, exp, sig] = (req.headers.get('x-agent-token') || '').split('.');
   if (!sig || +exp < now() || sig !== await H.mac('agent:' + id + '.' + exp, env)) return null;
   const a = await env.DB.prepare('SELECT id,username,name,role,active FROM agents WHERE id=?').bind(+id).first();
@@ -654,7 +724,7 @@ async function agentApi({ req, env, u, b, H }) {
 return { SUPPORT_SCHEMA, seedFaq, customerSupport, agentApi, chatUnread, readImg, limit };
 })();
 
-const H = { J, err, now, rid, pbk, mac, rnd, notify, setting }; // shared with the support code above
+const H = { J, err, now, rid, pbk, mac, rnd, notify, setting, isAdmin }; // shared with the support code above
 
 export default {
   async fetch(req, env) {
@@ -666,12 +736,12 @@ export default {
     if (!ready) {
       await env.DB.batch([...SCHEMA, ...SUPPORT_SCHEMA].map(s => env.DB.prepare(s)));
       for (const c of ['email TEXT', 'username TEXT', 'ref_code TEXT', 'referred_by INT']) await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + c).run().catch(() => {}); // for databases made before these columns
-      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'users ADD COLUMN sess_min INT DEFAULT 0', 'txns ADD COLUMN rcpt TEXT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
+      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'users ADD COLUMN sess_min INT DEFAULT 0', 'txns ADD COLUMN rcpt TEXT', 'deposits ADD COLUMN note TEXT', 'deposits ADD COLUMN flw_ref TEXT', 'withdrawals ADD COLUMN payref TEXT', 'withdrawals ADD COLUMN paid_at INT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
       await env.DB.batch(IDX.map(s => env.DB.prepare(s)));
       await seedFaq(env.DB);
       ready = 1;
     }
-    try { return await route(req, env, u); } catch (e) { console.log(String(e)); return err('Something went wrong. Try again.', 500); }
+    try { env = await withCfg(env, u); return await route(req, env, u); } catch (e) { console.log(String(e)); return err('Something went wrong. Try again.', 500); }
   },
 };
 
@@ -742,16 +812,88 @@ async function route(req, env, u) {
     return J({ token: await sign(c.user_id, env) });
   }
 
-  // ---- Flutterwave webhook (signature header checked, then re-verified with Flutterwave) ----
+  // ---- Flutterwave webhook: signature header checked, then every payment is re-verified with Flutterwave ----
   if (p === '/api/flw/webhook') {
-    if (!env.FLW_HASH || req.headers.get('verif-hash') !== env.FLW_HASH) return err('forbidden', 401);
-    if (b.data?.tx_ref) await settle(env, b.data.tx_ref);
-    return J({ ok: 1 });
+    const got = req.headers.get('verif-hash') || '';
+    if (!env.FLW_HASH || await mac(got, env) !== await mac(env.FLW_HASH, env)) return err('forbidden', 401);
+    const ev = String(b.event || ''), d = b.data || {};
+    if (!d.id && !d.tx_ref) return J({ ok: 1 });
+    const id = ev + ':' + (d.id || d.tx_ref);
+    if ((await DB.prepare('SELECT status FROM webhook_events WHERE id=?').bind(id).first())?.status === 'done') return J({ ok: 1, dup: 1 });
+    await DB.prepare('INSERT OR IGNORE INTO webhook_events(id,event,ref,status,created) VALUES(?,?,?,?,?)').bind(id, ev, d.tx_ref || null, 'received', now()).run();
+    let st = 'done', note = null;
+    try {
+      if (ev === 'charge.completed' || !ev) {
+        if (d.tx_ref && await DB.prepare('SELECT 1 a FROM deposits WHERE ref=?').bind(d.tx_ref).first()) await settle(env, d.tx_ref); // Exchange payments (checkout)
+        else [st, note] = await vaDeposit(env, d); // bank transfers into a customer's static account
+      } else note = 'ignored';
+    } catch (e) { st = 'error'; note = String(e.message || e).slice(0, 200); }
+    await DB.prepare('UPDATE webhook_events SET status=?,note=? WHERE id=?').bind(st, note, id).run();
+    return st === 'error' ? err('retry later', 500) : J({ ok: 1 });
   }
 
   // ---- Admin (header x-admin-key) ----
   if (p.startsWith('/api/admin/')) {
-    if (!env.ADMIN_KEY || req.headers.get('x-admin-key') !== env.ADMIN_KEY) return err('forbidden', 403);
+    if (!await isAdmin(req, env)) return err('forbidden', 403);
+    // ---- Integrations: keys, webhook, admin email (values are never sent back to the browser) ----
+    if (p === '/api/admin/config') {
+      const own = await loadCfg(env, true), base = Object.getPrototypeOf(env) || env;
+      const upd = Object.fromEntries((await DB.prepare('SELECT k,updated FROM secrets').all()).results.map(r => [r.k, r.updated]));
+      const show = (k, secret) => { const v = own[k] ?? base[k]; return { k, set: !!v, source: own[k] ? 'panel' : v ? 'variable' : null, hint: v ? (secret ? '••••' + String(v).slice(-4) : v) : '', updated: upd[k] || null }; };
+      const sk = own.FLW_SECRET ?? base.FLW_SECRET ?? '';
+      return J({
+        origin: u.origin, webhook: u.origin + '/api/flw/webhook', admin_email: String(env.ADMIN_EMAIL || ''), email_enforced: !!String(env.ADMIN_EMAIL || '').trim(),
+        flutterwave: Object.entries(CORE).map(([k, [label, secret]]) => ({ ...show(k, secret), label })),
+        mode: sk ? (/^FLWSECK_TEST/.test(sk) ? 'test' : 'live') : null,
+        custom: Object.keys(own).filter(k => !CORE[k]).map(k => ({ ...show(k, 1), label: k })),
+        accounts: (await DB.prepare('SELECT COUNT(*) n FROM vaccounts').first()).n,
+        va_error: JSON.parse(await setting(DB, 'va_last_error', 'null')),
+      });
+    }
+    if (p === '/api/admin/config-save') { // {k,v}  Flutterwave keys or any provider key (letters, numbers, _)
+      const k = String(b.k || '').trim().toUpperCase(), v = String(b.v || '').trim();
+      if (!/^[A-Z][A-Z0-9_]{2,39}$/.test(k) || RESERVED.has(k)) return err('Use a name like MY_PROVIDER_KEY (capital letters, numbers and _). That name is reserved.');
+      if (v.length < 4 || v.length > 400) return err('Enter the key value');
+      await DB.prepare('INSERT INTO secrets(k,v,updated) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,updated=excluded.updated').bind(k, await encS(env, v), now()).run();
+      cfgCache.t = 0;
+      await auditLog(DB, 'config-save', k);
+      return J({ ok: 1, warn: k === 'FLW_SECRET' && !/^FLWSECK(_TEST)?-/.test(v) ? 'This does not look like a Flutterwave secret key (it should start with FLWSECK). Saved anyway.' : null });
+    }
+    if (p === '/api/admin/config-del') {
+      const k = String(b.k || '').toUpperCase();
+      await DB.prepare('DELETE FROM secrets WHERE k=?').bind(k).run(); cfgCache.t = 0;
+      await auditLog(DB, 'config-delete', k);
+      return J({ ok: 1 });
+    }
+    if (p === '/api/admin/config-hash') { // new random webhook secret hash. Shown once: paste it into Flutterwave > Settings > Webhooks
+      const hash = [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, '0')).join('');
+      await DB.prepare("INSERT INTO secrets(k,v,updated) VALUES('FLW_HASH',?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,updated=excluded.updated").bind(await encS(env, hash), now()).run(); cfgCache.t = 0;
+      await auditLog(DB, 'config-hash-regenerated', 'FLW_HASH');
+      return J({ hash });
+    }
+    if (p === '/api/admin/config-test') { // proves the saved secret key works (lists Ghana banks)
+      if (!env.FLW_SECRET) return J({ ok: false, message: 'No Flutterwave secret key saved yet.' });
+      const r = await fetch('https://api.flutterwave.com/v3/banks/GH', { headers: { Authorization: 'Bearer ' + env.FLW_SECRET } }).then(x => x.json()).catch(() => null);
+      return J(r && r.status === 'success' ? { ok: true, message: 'Connected to Flutterwave (' + (/^FLWSECK_TEST/.test(env.FLW_SECRET) ? 'test' : 'live') + ' keys).' } : { ok: false, message: r ? String(r.message || 'Flutterwave rejected the key') : 'Could not reach Flutterwave' });
+    }
+    if (p === '/api/admin/webhooks') return J((await DB.prepare('SELECT id,event,ref,status,note,created FROM webhook_events ORDER BY created DESC LIMIT 30').all()).results);
+    // ---- Finance: deposits that need a decision ----
+    if (p === '/api/admin/deposits-review') return J((await DB.prepare("SELECT d.ref,d.ghs,d.pay,d.cur,d.note,d.flw_ref,d.created,u.name,u.phone FROM deposits d JOIN users u ON u.id=d.user_id WHERE d.status='review' ORDER BY d.created DESC LIMIT 100").all()).results);
+    if (p === '/api/admin/deposit-review') { // {ref,action:credit|reject,note}  credit needs a written reason and is ledgered + audited
+      const d = await DB.prepare("SELECT * FROM deposits WHERE ref=? AND status='review'").bind(String(b.ref || '')).first(), note = String(b.note || '').trim().slice(0, 300);
+      if (!d) return err('Not found or already decided');
+      if (note.length < 3) return err('Write the reason for your decision');
+      if (b.action === 'reject') { await DB.prepare("UPDATE deposits SET status='rejected',note=? WHERE ref=? AND status='review'").bind(note, d.ref).run(); await auditLog(DB, 'deposit-reject', d.ref, note); return J({ ok: 1 }); }
+      if (b.action !== 'credit' || !(d.ghs > 0)) return err('Bad request');
+      const res = await DB.batch([
+        DB.prepare("UPDATE deposits SET status='success',note=? WHERE ref=? AND status='review'").bind(note, d.ref),
+        DB.prepare("UPDATE wallets SET bal=bal+? WHERE user_id=? AND type='main' AND changes()=1").bind(d.ghs, d.user_id),
+        led(DB, d.user_id, 'main', d.ghs, d.ref, 'deposit'),
+        DB.prepare("INSERT OR IGNORE INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,'deposit','Wallet Deposit',?,'success','main',?,?)").bind(d.ref, d.user_id, d.ghs, d.flw_ref, now()),
+      ]);
+      if (res[0].meta.changes === 1) { await notify(DB, d.user_id, 'Deposit received: GH₵ ' + (d.ghs / 100).toFixed(2) + ' added to your Main Wallet.'); await auditLog(DB, 'deposit-credit', d.ref, note); }
+      return J({ ok: 1 });
+    }
     if (p === '/api/admin/overview') {
       const q = s => DB.prepare(s).first();
       return J({
@@ -763,20 +905,26 @@ async function route(req, env, u) {
       });
     }
     if (p === '/api/admin/withdrawals') return J((await DB.prepare('SELECT w.*,u.name,u.phone FROM withdrawals w JOIN users u ON u.id=w.user_id ORDER BY w.created DESC LIMIT 200').all()).results);
-    if (p === '/api/admin/withdrawal') { // {id,status:approved|processing|paid|rejected,note}
-      const w = await DB.prepare('SELECT * FROM withdrawals WHERE id=?').bind(b.id).first();
-      if (!w || ['paid', 'rejected'].includes(w.status)) return err('Not found or already closed');
+    if (p === '/api/admin/withdrawal') { // {id,status:approved|processing|paid|rejected, ref: bank transfer reference (needed for paid), note: reason (needed for rejected)}
+      const x = await DB.prepare('SELECT * FROM withdrawals WHERE id=?').bind(b.id).first();
+      if (!x || ['paid', 'rejected'].includes(x.status)) return err('Not found or already closed');
+      const ref = String(b.ref || '').trim().slice(0, 80), note = String(b.note || '').trim().slice(0, 300);
       if (b.status === 'rejected') {
+        if (note.length < 3) return err('Enter the reason for rejecting this request');
         await DB.batch([
-          DB.prepare("UPDATE withdrawals SET status='rejected',note=? WHERE id=? AND status NOT IN('paid','rejected')").bind(b.note || '', w.id),
-          DB.prepare('UPDATE wallets SET bal=bal+? WHERE user_id=? AND type=? AND changes()=1').bind(w.amount, w.user_id, 'exchange'),
-          led(DB, w.user_id, 'exchange', w.amount, w.id, 'withdrawal_reversed'),
-          DB.prepare("UPDATE txns SET status='failed' WHERE id=?").bind(w.id),
+          DB.prepare("UPDATE withdrawals SET status='rejected',note=? WHERE id=? AND status NOT IN('paid','rejected')").bind(note, x.id),
+          DB.prepare('UPDATE wallets SET bal=bal+? WHERE user_id=? AND type=? AND changes()=1').bind(x.amount, x.user_id, 'exchange'),
+          led(DB, x.user_id, 'exchange', x.amount, x.id, 'withdrawal_reversed'),
+          DB.prepare("UPDATE txns SET status='failed' WHERE id=?").bind(x.id),
         ]);
-      } else if (['approved', 'processing', 'paid'].includes(b.status)) {
-        await DB.batch([DB.prepare('UPDATE withdrawals SET status=?,note=? WHERE id=?').bind(b.status, b.note || '', w.id), DB.prepare('UPDATE txns SET status=? WHERE id=?').bind(b.status === 'paid' ? 'success' : 'pending', w.id)]);
+      } else if (b.status === 'paid') {
+        if (ref.length < 4) return err('Enter the bank transfer reference after you have sent the money');
+        await DB.batch([DB.prepare("UPDATE withdrawals SET status='paid',payref=?,paid_at=?,note=CASE WHEN ?='' THEN note ELSE ? END WHERE id=? AND status NOT IN('paid','rejected')").bind(ref, now(), note, note, x.id), DB.prepare("UPDATE txns SET status='success' WHERE id=?").bind(x.id)]);
+      } else if (['approved', 'processing'].includes(b.status)) {
+        await DB.batch([DB.prepare('UPDATE withdrawals SET status=?,note=? WHERE id=?').bind(b.status, note || x.note || '', x.id), DB.prepare("UPDATE txns SET status='pending' WHERE id=?").bind(x.id)]);
       } else return err('Bad status');
-      await notify(DB, w.user_id, 'Withdrawal ' + w.id + ': ' + b.status);
+      await auditLog(DB, 'withdrawal-' + b.status, x.id, ref || note);
+      await notify(DB, x.user_id, 'Withdrawal ' + x.id + ': ' + (b.status === 'paid' ? 'paid. Transfer reference ' + ref : b.status === 'rejected' ? 'rejected. ' + note : b.status));
       return J({ ok: 1 });
     }
     if (p === '/api/admin/settings') { // {rates:{USD:..},fee_pct,wd_fee_pct}
@@ -923,14 +1071,30 @@ async function route(req, env, u) {
   if (p === '/api/notes') return J((await DB.prepare('SELECT * FROM notes WHERE user_id=? ORDER BY id DESC LIMIT 50').bind(user.id).all()).results);
   if (p === '/api/services') return J(Object.entries(SERVICES).map(([id, s]) => ({ id, name: s.name, icon: s.icon, enabled: !!s.enabled, fields: s.fields })));
 
-  if (p === '/api/wallet/fund') {
-    const amt = Math.round(+b.amount * 100);
-    if (!(amt >= 100 && amt <= 5e6)) return err('Enter an amount from GH₵ 1 to GH₵ 50,000');
-    const ref = rid('F');
-    let link; try { link = await flwInit(env, user, ref, amt / 100, 'GHS'); } catch { return err('Payments are not active yet'); }
-    await DB.batch([DB.prepare("INSERT INTO deposits VALUES(?,?,?,?,?,?,?,?)").bind(ref, user.id, 'fund', amt, 'GHS', (amt / 100).toFixed(2), 'pending', now()), DB.prepare("INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,?,?,?,?,?,?,?)").bind(ref, user.id, 'deposit', 'Wallet Deposit', amt, 'pending', 'main', null, now())]);
-    return J({ link });
+  // ---- Fund Wallet / Deposit: the customer's own static GHS account number ----
+  if (p === '/api/deposit/account') {
+    const a = await DB.prepare('SELECT bank,acct_name,acct_no FROM vaccounts WHERE user_id=?').bind(user.id).first();
+    if (req.method !== 'POST') return J({ account: a, ready: !!env.FLW_SECRET });
+    if (a) return J({ account: a, existing: true });
+    if (!env.FLW_SECRET) return err('Bank transfer funding is not active yet. Please try again later.');
+    if (!await limit(DB, 'va:' + user.id, 3, 3600000)) return err('Please wait a while before trying again.', 429);
+    const tx = rid('VA'), [fn, ...rest] = String(user.name).trim().split(/\s+/);
+    const r = await fetch('https://api.flutterwave.com/v3/virtual-account-numbers', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + env.FLW_SECRET, 'content-type': 'application/json' },
+      body: JSON.stringify({ email: user.email || user.phone + '@icesub.app', tx_ref: tx, currency: 'GHS', is_permanent: true, firstname: fn, lastname: rest.join(' ') || fn, phonenumber: '233' + String(user.phone).replace(/^0/, ''), narration: ('ICEsub ' + user.name).slice(0, 40) }),
+    }).then(x => x.json()).catch(() => null);
+    const d = r && r.data;
+    if (!r || r.status !== 'success' || !d || !d.account_number) {
+      await DB.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('va_last_error',?)").bind(JSON.stringify({ msg: String(r?.message || 'Flutterwave could not be reached').slice(0, 200), at: now() })).run();
+      return err('We could not create your account number right now. Please try again later.');
+    }
+    const nm = d.account_name || (String(d.note || '').match(/transfer to (.+)$/i) || [])[1] || null;
+    await DB.prepare('INSERT OR IGNORE INTO vaccounts(user_id,tx_ref,acct_no,bank,acct_name,flw_ref,order_ref,cur,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(user.id, tx, String(d.account_number), d.bank_name || null, nm, d.flw_ref || null, d.order_ref || null, 'GHS', now()).run();
+    await DB.prepare("DELETE FROM settings WHERE k='va_last_error'").run();
+    await notify(DB, user.id, 'Your static account number has been generated. Use it any time to fund your Main Wallet.');
+    return J({ account: await DB.prepare('SELECT bank,acct_name,acct_no FROM vaccounts WHERE user_id=?').bind(user.id).first() });
   }
+  if (p === '/api/wallet/fund') return err('Fund your Main Wallet by bank transfer to your static account number (Fund Wallet).', 410);
   if (p === '/api/wallet/verify') {
     const d = await DB.prepare('SELECT user_id FROM deposits WHERE ref=?').bind(u.searchParams.get('ref')).first();
     if (!d || d.user_id !== user.id) return err('Not found', 404);
@@ -952,7 +1116,7 @@ async function route(req, env, u) {
     if ((await DB.prepare('UPDATE quotes SET used=1 WHERE id=? AND used=0').bind(q.id).run()).meta.changes !== 1) return err('Quote already used');
     const ref = rid('X');
     let link; try { link = await flwInit(env, user, ref, +q.amt, q.cur); } catch { return err('Payments are not active yet'); }
-    await DB.batch([DB.prepare('INSERT INTO deposits VALUES(?,?,?,?,?,?,?,?)').bind(ref, user.id, 'exchange', q.ghs, q.cur, q.amt, 'pending', now()), DB.prepare('INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(ref, user.id, 'exchange', 'Exchange Payment', q.ghs, 'pending', 'exchange', null, now())]);
+    await DB.batch([DB.prepare('INSERT INTO deposits(ref,user_id,kind,ghs,cur,pay,status,created) VALUES(?,?,?,?,?,?,?,?)').bind(ref, user.id, 'exchange', q.ghs, q.cur, q.amt, 'pending', now()), DB.prepare('INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(ref, user.id, 'exchange', 'Exchange Payment', q.ghs, 'pending', 'exchange', null, now())]);
     return J({ link });
   }
 
@@ -963,7 +1127,7 @@ async function route(req, env, u) {
     const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
     const id = rid('W'), fee = Math.ceil(amt * +await setting(DB, 'wd_fee_pct', 1) / 100);
     if (!await debit(DB, user.id, 'exchange', amt, id, 'withdrawal_reserved')) return err('Not enough in Exchange Wallet');
-    await DB.batch([DB.prepare('INSERT INTO withdrawals VALUES(?,?,?,?,?,?,?,?,?)').bind(id, user.id, amt, fee, b.method, b.account, 'pending', '', now()), DB.prepare('INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, user.id, 'withdrawal', 'Withdrawal', amt, 'pending', 'exchange', null, now())]);
+    await DB.batch([DB.prepare('INSERT INTO withdrawals(id,user_id,amount,fee,method,account,status,note,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, user.id, amt, fee, b.method, b.account, 'pending', '', now()), DB.prepare('INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, user.id, 'withdrawal', 'Withdrawal', amt, 'pending', 'exchange', null, now())]);
     return J({ id, net: amt - fee });
   }
 
