@@ -21,3 +21,4 @@ APP_URL = "https://icesub.umarsaraki96.workers.dev"
 #   FLW_SECRET   Flutterwave secret key
 #   FLW_HASH     Flutterwave webhook secret hash
 #   ADMIN_KEY    long random string for admin API
+ADMIN_EMAIL = "umarsaraki96@gmail.com"
