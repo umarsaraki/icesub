@@ -40,6 +40,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS secrets(k TEXT PRIMARY KEY,v TEXT,updated INT)`,
   `CREATE TABLE IF NOT EXISTS vaccounts(user_id INTEGER PRIMARY KEY,tx_ref TEXT UNIQUE,acct_no TEXT UNIQUE,bank TEXT,acct_name TEXT,flw_ref TEXT,order_ref TEXT,cur TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS webhook_events(id TEXT PRIMARY KEY,event TEXT,ref TEXT,status TEXT,note TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS transfers(id TEXT PRIMARY KEY,kind TEXT,from_user INT,to_user INT,from_wallet TEXT,to_wallet TEXT,amount INT,idem TEXT,status TEXT,created INT)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS u_xf ON transfers(from_user,idem)`,
+  `CREATE TABLE IF NOT EXISTS bank_accounts(id TEXT PRIMARY KEY,user_id INT,bank_code TEXT,bank_name TEXT,acct_no TEXT,acct_name TEXT,verified INT DEFAULT 0,created INT,deleted INT DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS referral_rewards(id TEXT PRIMARY KEY,referred_id INT,user_id INT,role TEXT,amount INT,wallet TEXT,status TEXT,created INT,UNIQUE(referred_id,role))`,
+  `CREATE TABLE IF NOT EXISTS referral_review(referred_id INTEGER PRIMARY KEY,status TEXT,note TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS devices(user_id INT,id TEXT,name TEXT,type TEXT,created INT,last_active INT,revoked INT DEFAULT 0,PRIMARY KEY(user_id,id))`,
+  `CREATE TABLE IF NOT EXISTS security_events(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,kind TEXT,detail TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS avatars(user_id INTEGER PRIMARY KEY,mime TEXT,data TEXT,updated INT)`,
   `CREATE TABLE IF NOT EXISTS creds(id TEXT PRIMARY KEY,user_id INT,pub TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS chal(c TEXT PRIMARY KEY,uid INT,exp INT)`,
@@ -115,7 +122,7 @@ const like = s => '%' + String(s).replace(/[\\%_]/g, '\\$&') + '%';
 const dayMs = (d, end) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? Date.parse(d + (end ? 'T23:59:59.999Z' : 'T00:00:00Z')) : null; // Ghana runs on GMT (UTC+0)
 const SN = { data: 'Data Bundle', airtime: 'Airtime', electricity: 'Electricity', water: 'Water Bills', tv: 'Cable TV', education: 'Education / Exam PIN', sms: 'Bulk SMS' };
 // One wallet ledger row joined to its service transaction / withdrawal. `st` is the history status.
-const HSQL = `SELECT l.id,l.wallet,l.amount,l.ref,l.kind,l.created,l.bal_after ba,l.note,t.title ttl,t.kind tk,w.id wid,w.amount wamt,w.fee wfee,w.method wmeth,w.status wst,CASE l.kind WHEN 'purchase' THEN CASE t.status WHEN 'success' THEN 'completed' WHEN 'failed' THEN 'reversed' WHEN 'pending' THEN 'pending' WHEN 'processing' THEN 'pending' ELSE 'completed' END WHEN 'withdrawal_reserved' THEN CASE w.status WHEN 'paid' THEN 'completed' WHEN 'rejected' THEN 'reversed' ELSE 'reserved' END ELSE 'completed' END st FROM ledger l LEFT JOIN txns t ON t.id=l.ref LEFT JOIN withdrawals w ON w.id=l.ref WHERE l.user_id=?`;
+const HSQL = `SELECT l.id,l.wallet,l.amount,l.ref,l.kind,l.created,l.bal_after ba,l.note,t.title ttl,t.kind tk,w.id wid,w.amount wamt,w.fee wfee,w.method wmeth,w.status wst,CASE l.kind WHEN 'purchase' THEN CASE t.status WHEN 'success' THEN 'completed' WHEN 'failed' THEN 'reversed' WHEN 'pending' THEN 'pending' WHEN 'processing' THEN 'pending' ELSE 'completed' END WHEN 'withdrawal_reserved' THEN CASE w.status WHEN 'paid' THEN 'completed' WHEN 'rejected' THEN 'reversed' ELSE 'reserved' END ELSE 'completed' END st,tr.kind trk,uo.name cpn,uo.username cpu FROM ledger l LEFT JOIN txns t ON t.id=l.ref LEFT JOIN withdrawals w ON w.id=l.ref LEFT JOIN transfers tr ON tr.id=l.ref LEFT JOIN users uo ON uo.id=(CASE WHEN tr.from_user=l.user_id THEN tr.to_user ELSE tr.from_user END) WHERE l.user_id=?`;
 function hrow(r) {
   const sv = SERVICES[r.tk] ? r.tk : null, nm = SN[r.tk] || r.ttl || 'Service', paid = r.wst === 'paid';
   const T = {
@@ -126,6 +133,11 @@ function hrow(r) {
     withdrawal_reserved: [paid ? 'Withdrawal' : 'Withdrawal Hold', paid ? 'Withdrawal' : 'Withdrawal Hold', paid ? 'Withdrawal paid out.' : r.wst === 'rejected' ? 'Funds were held for a withdrawal that was rejected. They have been released.' : 'Funds are reserved for your withdrawal request. This is not a completed payout yet.'],
     withdrawal_reversed: ['Withdrawal Release', 'Withdrawal Release', 'Reserved funds returned to your Exchange Wallet.'],
     adjustment: ['Wallet Adjustment', 'Adjustment', r.note || 'Authorized wallet adjustment.'],
+    transfer_out: ['Transfer to ' + (r.cpn || 'ICEsub user'), 'Transfer Sent', 'Free and instant transfer to ' + (r.cpn || 'another ICEsub user') + (r.cpu ? ' (@' + r.cpu + ')' : '') + '.'],
+    transfer_in: ['Transfer from ' + (r.cpn || 'ICEsub user'), 'Transfer Received', 'Free and instant transfer from ' + (r.cpn || 'another ICEsub user') + (r.cpu ? ' (@' + r.cpu + ')' : '') + '.'],
+    move_out: ['Moved to Main Wallet', 'Wallet Transfer', 'Moved from your Exchange Wallet to your Main Wallet. Free and instant.'],
+    move_in: ['Received from Exchange Wallet', 'Wallet Transfer', 'Moved from your Exchange Wallet to your Main Wallet. Free and instant.'],
+    referral_reward: ['Referral Reward', 'Referral Reward', 'Reward from the ICEsub referral program.'],
   }[r.kind] || [r.kind, r.kind, ''];
   return {
     id: r.id, ref: r.ref, kind: r.kind, title: T[0], type: T[1], desc: T[2], wallet: r.wallet, amount: r.amount, dir: r.amount > 0 ? 'in' : 'out',
@@ -193,8 +205,84 @@ async function vaDeposit(env, d) { // returns [status, note]; throws when Flutte
     led(DB, va.user_id, 'main', amt, ref, 'deposit'),
     DB.prepare("INSERT OR IGNORE INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,'deposit','Wallet Deposit',?,'success','main',?,?)").bind(ref, va.user_id, amt, x.flw_ref || null, t),
   ]);
-  if (res[0].meta.changes === 1) await notify(DB, va.user_id, 'Deposit received: GH₵ ' + (amt / 100).toFixed(2) + ' added to your Main Wallet. Ref ' + (x.flw_ref || ref));
+  if (res[0].meta.changes === 1) { await notify(DB, va.user_id, 'Deposit received: GH₵ ' + (amt / 100).toFixed(2) + ' added to your Main Wallet. Ref ' + (x.flw_ref || ref)); await evalReferral(env, va.user_id).catch(() => { }); }
   return ['done', 'credited'];
+}
+
+// ---- Wallet movements, bank accounts, referral and security helpers ----
+const fm = c => 'GH₵ ' + (c / 100).toFixed(2);
+const secEvent = (DB, uid, kind, detail) => DB.prepare('INSERT INTO security_events(user_id,kind,detail,created) VALUES(?,?,?,?)').bind(uid, kind, detail ? String(detail).slice(0, 200) : null, now()).run();
+async function feeRule(DB) { // the withdrawal fee rule set by Admin (falls back to the old percentage setting)
+  const r = JSON.parse(await setting(DB, 'wd_fee', 'null'));
+  return r || { enabled: true, type: 'percent', value: +await setting(DB, 'wd_fee_pct', 1), min: 0, max: 0 };
+}
+function calcFee(rule, amt) { // amounts in pesewas, rule values in GH₵ or %
+  if (!rule || !rule.enabled) return 0;
+  let f = rule.type === 'fixed' ? Math.round(+rule.value * 100) : Math.ceil(amt * (+rule.value || 0) / 100);
+  if (+rule.min > 0) f = Math.max(f, Math.round(rule.min * 100));
+  if (+rule.max > 0) f = Math.min(f, Math.round(rule.max * 100));
+  return Math.max(0, Math.min(f, amt - 1));
+}
+async function findUser(DB, q) { // email, username or phone number
+  q = String(q || '').trim().toLowerCase().replace(/^@/, '');
+  if (!q) return null;
+  let col = 'username', val = q;
+  if (q.includes('@')) col = 'email';
+  else if (/^\+?\d[\d\s-]{7,}$/.test(q)) { col = 'phone'; const d = q.replace(/\D/g, ''); val = d.startsWith('233') ? '0' + d.slice(3) : d.startsWith('0') ? d : '0' + d; }
+  return DB.prepare(`SELECT id,name,username,status FROM users WHERE ${col}=?`).bind(val).first();
+}
+const maskName = s => { s = String(s || ''); return s.slice(0, 2) + '***'; };
+// ---- Referral program (rules come from Admin; nothing is hard-coded) ----
+async function refSettings(DB) {
+  return { enabled: false, mode: 'deposit', min_deposit: 0, deposit_rule: 'single', referrer: { type: 'fixed', value: 0, max: 0 }, referred: { type: 'fixed', value: 0, max: 0 }, wallet: 'main', start: null, end: null, max_per_referrer: 0, ...JSON.parse(await setting(DB, 'referral', '{}')) };
+}
+const calcReward = (r, base) => { let a = r.type === 'percent' ? Math.floor(base * (+r.value || 0) / 100) : Math.round((+r.value || 0) * 100); if (+r.max > 0) a = Math.min(a, Math.round(r.max * 100)); return Math.max(0, a); };
+async function refQual(DB, S, uid) { // checks VERIFIED deposits in the ledger, never what the customer typed
+  const dep = S.mode === 'deposit' || S.mode === 'both';
+  if (!dep) return { ok: true, amount: 0 };
+  const rows = (await DB.prepare("SELECT amount FROM ledger WHERE user_id=? AND wallet='main' AND kind='deposit' ORDER BY id").bind(uid).all()).results.map(r => r.amount), min = Math.max(Math.round((+S.min_deposit || 0) * 100), 1);
+  if (S.deposit_rule === 'cumulative') { const t = rows.reduce((a, b) => a + b, 0); return { ok: t >= min, amount: t }; }
+  if (S.deposit_rule === 'first') return { ok: rows.length > 0 && rows[0] >= min, amount: rows[0] || 0 };
+  const q = rows.find(a => a >= min); return { ok: !!q, amount: q || 0 };
+}
+async function evalReferral(env, uid) { // pays the reward once, only when every configured condition is verified
+  const DB = env.DB, u = await DB.prepare('SELECT id,referred_by,created FROM users WHERE id=?').bind(uid).first();
+  if (!u || !u.referred_by) return;
+  const S = await refSettings(DB);
+  if (!S.enabled || (S.start && u.created < +S.start) || (S.end && u.created > +S.end)) return;
+  if (await DB.prepare("SELECT 1 a FROM referral_rewards WHERE referred_id=? AND role='referrer'").bind(uid).first()) return;
+  const rv = await DB.prepare('SELECT status FROM referral_review WHERE referred_id=?').bind(uid).first();
+  if (rv && rv.status === 'rejected') return;
+  if (!rv || rv.status !== 'approved') { // the same device used by referrer and referred = suspicious, goes to Admin review
+    if (await DB.prepare('SELECT 1 a FROM devices a JOIN devices b ON a.id=b.id WHERE a.user_id=? AND b.user_id=?').bind(uid, u.referred_by).first()) {
+      await DB.prepare("INSERT OR IGNORE INTO referral_review(referred_id,status,note,created) VALUES(?,'pending','Referrer and referred customer use the same device',?)").bind(uid, now()).run();
+      return;
+    }
+  }
+  const q = await refQual(DB, S, uid);
+  if (!q.ok) return;
+  if (+S.max_per_referrer > 0 && (await DB.prepare("SELECT COUNT(*) n FROM referral_rewards WHERE user_id=? AND role='referrer' AND status='paid'").bind(u.referred_by).first()).n >= +S.max_per_referrer) return;
+  const w = S.wallet === 'exchange' ? 'exchange' : 'main';
+  for (const [role, who, amt] of [['referrer', u.referred_by, calcReward(S.referrer, q.amount)], ['referred', uid, calcReward(S.referred, q.amount)]]) {
+    if (!(amt > 0)) continue;
+    const id = rid('R'), res = await DB.batch([
+      DB.prepare("INSERT OR IGNORE INTO referral_rewards(id,referred_id,user_id,role,amount,wallet,status,created) VALUES(?,?,?,?,?,?,'paid',?)").bind(id, uid, who, role, amt, w, now()),
+      DB.prepare('UPDATE wallets SET bal=bal+? WHERE user_id=? AND type=? AND changes()=1').bind(amt, who, w),
+      led(DB, who, w, amt, id, 'referral_reward'),
+    ]);
+    if (res[0].meta.changes === 1) await notify(DB, who, 'Referral reward: ' + fm(amt) + ' added to your ' + (w === 'main' ? 'Main' : 'Exchange') + ' Wallet.');
+  }
+}
+async function refRows(DB, where, args, lim) { // referred customers with their reward and review state
+  return (await DB.prepare(`SELECT u.id,u.username,u.name,u.created,u.referred_by,r.username rusername,r.name rname,r.ref_code,rr.amount ramt,rr.created rdate,rr.status rst,rv.status rvs,rv.note rvn FROM users u JOIN users r ON r.id=u.referred_by LEFT JOIN referral_rewards rr ON rr.referred_id=u.id AND rr.role='referrer' LEFT JOIN referral_review rv ON rv.referred_id=u.id WHERE ${where} ORDER BY u.id DESC LIMIT ?`).bind(...args, lim).all()).results;
+}
+async function refStatus(DB, S, x) { // Registered / Pending Qualification / Qualified / Reward Pending / Rewarded / Rejected
+  if (x.rvs === 'rejected') return { st: 'rejected', q: 0 };
+  const q = await refQual(DB, S, x.id);
+  if (x.ramt != null) return { st: 'rewarded', q: q.amount };
+  if (x.rvs === 'pending') return { st: 'reward_pending', q: q.amount };
+  if (q.ok && (S.mode !== 'registration')) return { st: 'qualified', q: q.amount };
+  return { st: S.mode === 'registration' ? 'registered' : 'pending_qualification', q: q.amount };
 }
 
 const part = t => html.split(`<!--${t}-->`)[1].split(`<!--/${t}-->`)[0].trim();
@@ -736,7 +824,7 @@ export default {
     if (!ready) {
       await env.DB.batch([...SCHEMA, ...SUPPORT_SCHEMA].map(s => env.DB.prepare(s)));
       for (const c of ['email TEXT', 'username TEXT', 'ref_code TEXT', 'referred_by INT']) await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + c).run().catch(() => {}); // for databases made before these columns
-      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'users ADD COLUMN sess_min INT DEFAULT 0', 'txns ADD COLUMN rcpt TEXT', 'deposits ADD COLUMN note TEXT', 'deposits ADD COLUMN flw_ref TEXT', 'withdrawals ADD COLUMN payref TEXT', 'withdrawals ADD COLUMN paid_at INT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
+      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'users ADD COLUMN sess_min INT DEFAULT 0', 'txns ADD COLUMN rcpt TEXT', 'deposits ADD COLUMN note TEXT', 'deposits ADD COLUMN flw_ref TEXT', 'withdrawals ADD COLUMN payref TEXT', 'withdrawals ADD COLUMN paid_at INT', 'withdrawals ADD COLUMN bank_id TEXT', 'withdrawals ADD COLUMN fee_rule TEXT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
       await env.DB.batch(IDX.map(s => env.DB.prepare(s)));
       await seedFaq(env.DB);
       ready = 1;
@@ -891,7 +979,68 @@ async function route(req, env, u) {
         led(DB, d.user_id, 'main', d.ghs, d.ref, 'deposit'),
         DB.prepare("INSERT OR IGNORE INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,'deposit','Wallet Deposit',?,'success','main',?,?)").bind(d.ref, d.user_id, d.ghs, d.flw_ref, now()),
       ]);
-      if (res[0].meta.changes === 1) { await notify(DB, d.user_id, 'Deposit received: GH₵ ' + (d.ghs / 100).toFixed(2) + ' added to your Main Wallet.'); await auditLog(DB, 'deposit-credit', d.ref, note); }
+      if (res[0].meta.changes === 1) { await notify(DB, d.user_id, 'Deposit received: GH₵ ' + (d.ghs / 100).toFixed(2) + ' added to your Main Wallet.'); await auditLog(DB, 'deposit-credit', d.ref, note); await evalReferral(env, d.user_id).catch(() => { }); }
+      return J({ ok: 1 });
+    }
+    // ---- Fees and financial settings ----
+    if (p === '/api/admin/fees') {
+      if (req.method === 'POST') {
+        const r = b.wd_fee || {}, rule = { enabled: !!r.enabled, type: r.type === 'fixed' ? 'fixed' : 'percent', value: Math.max(0, +r.value || 0), min: Math.max(0, +r.min || 0), max: Math.max(0, +r.max || 0) };
+        if (rule.type === 'percent' && rule.value > 50) return err('Percentage fee is too high');
+        const set = (k, v) => DB.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, JSON.stringify(v)).run();
+        await set('wd_fee', rule);
+        if (b.exchange_fee_pct != null) await set('fee_pct', Math.min(50, Math.max(0, +b.exchange_fee_pct || 0)));
+        await set('allow_unverified_bank', !!b.allow_unverified_bank);
+        await auditLog(DB, 'fees-save', 'fees', JSON.stringify(rule));
+        return J({ ok: 1 });
+      }
+      return J({ wd_fee: await feeRule(DB), exchange_fee_pct: +await setting(DB, 'fee_pct', 3), allow_unverified_bank: JSON.parse(await setting(DB, 'allow_unverified_bank', 'false')) });
+    }
+    if (p === '/api/admin/docs') { // Terms & Conditions and Privacy Policy text shown to customers
+      if (req.method === 'POST') {
+        for (const [k, key] of [['terms', 'doc_terms'], ['privacy', 'doc_privacy']]) if (typeof b[k] === 'string') await DB.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(key, b[k].slice(0, 60000)).run();
+        await auditLog(DB, 'docs-save', 'documents'); return J({ ok: 1 });
+      }
+      return J({ terms: await setting(DB, 'doc_terms', ''), privacy: await setting(DB, 'doc_privacy', '') });
+    }
+    if (p === '/api/admin/bank-accounts') return J((await DB.prepare('SELECT b.id,b.bank_name,b.acct_no,b.acct_name,b.verified,b.created,u.name,u.phone FROM bank_accounts b JOIN users u ON u.id=b.user_id WHERE b.deleted=0 ORDER BY b.verified,b.created DESC LIMIT 100').all()).results);
+    if (p === '/api/admin/bank-verify') { await DB.prepare('UPDATE bank_accounts SET verified=? WHERE id=?').bind(b.verified === false ? 0 : 1, String(b.id || '')).run(); await auditLog(DB, 'bank-verify', b.id, b.verified === false ? 'unverified' : 'verified'); return J({ ok: 1 }); }
+    if (p === '/api/admin/transfers') return J((await DB.prepare("SELECT t.id,t.kind,t.from_wallet wallet,t.amount,t.status,t.created,f.name fname,f.phone fphone,o.name oname,o.phone ophone FROM transfers t JOIN users f ON f.id=t.from_user JOIN users o ON o.id=t.to_user ORDER BY t.rowid DESC LIMIT 100").all()).results);
+    // ---- Referral management ----
+    if (p === '/api/admin/referral-settings') {
+      if (req.method === 'POST') {
+        const nr = r => ({ type: r && r.type === 'percent' ? 'percent' : 'fixed', value: Math.max(0, +(r && r.value) || 0), max: Math.max(0, +(r && r.max) || 0) });
+        const S = { enabled: !!b.enabled, mode: ['registration', 'deposit', 'both'].includes(b.mode) ? b.mode : 'deposit', min_deposit: Math.max(0, +b.min_deposit || 0), deposit_rule: ['single', 'cumulative', 'first'].includes(b.deposit_rule) ? b.deposit_rule : 'single', referrer: nr(b.referrer), referred: nr(b.referred), wallet: b.wallet === 'exchange' ? 'exchange' : 'main', start: b.start ? Date.parse(b.start + 'T00:00:00Z') || null : null, end: b.end ? Date.parse(b.end + 'T23:59:59.999Z') || null : null, max_per_referrer: Math.max(0, Math.round(+b.max_per_referrer || 0)) };
+        if ((S.referrer.type === 'percent' && S.referrer.value > 100) || (S.referred.type === 'percent' && S.referred.value > 100)) return err('A percentage reward cannot be above 100');
+        await DB.prepare("INSERT INTO settings(k,v) VALUES('referral',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(S)).run();
+        await auditLog(DB, 'referral-settings', 'referral', JSON.stringify(S));
+        return J({ ok: 1 });
+      }
+      const S = await refSettings(DB); return J({ ...S, start: S.start ? new Date(+S.start).toISOString().slice(0, 10) : '', end: S.end ? new Date(+S.end).toISOString().slice(0, 10) : '' });
+    }
+    if (p === '/api/admin/referrals' || p === '/api/admin/referrals.csv' || p === '/api/admin/referral-stats') {
+      const S = await refSettings(DB), q = (u.searchParams.get('q') || '').trim(), fl = u.searchParams.get('status') || '';
+      const where = q ? "(u.username LIKE ? ESCAPE '\\' OR u.name LIKE ? ESCAPE '\\' OR r.username LIKE ? ESCAPE '\\' OR r.ref_code LIKE ? ESCAPE '\\' OR CAST(u.id AS TEXT)=?)" : '1=1', args = q ? [like(q), like(q), like(q), like(q), q] : [];
+      const rows = await refRows(DB, where, args, p.endsWith('stats') ? 2000 : 300), out = [];
+      for (const x of rows) { const s = await refStatus(DB, S, x); out.push({ id: x.id, referred: x.username, referred_name: x.name, referrer: x.rusername, referrer_name: x.rname, code: x.ref_code, registered: x.created, status: s.st, qualified_amount: s.q, reward: x.ramt, reward_date: x.rdate, review: x.rvs || null, note: x.rvn || null }); }
+      if (p.endsWith('stats')) {
+        const paid = await DB.prepare("SELECT COALESCE(SUM(amount),0) n,COUNT(*) c FROM referral_rewards WHERE status='paid'").first(), qual = out.filter(x => ['qualified', 'reward_pending', 'rewarded'].includes(x.status)), by = {};
+        for (const x of out) { const e = by[x.referrer] || (by[x.referrer] = { referrer: x.referrer, total: 0, qualified: 0, rewarded: 0, earnings: 0 }); e.total++; if (['qualified', 'reward_pending', 'rewarded'].includes(x.status)) e.qualified++; if (x.status === 'rewarded') { e.rewarded++; e.earnings += x.reward || 0; } }
+        return J({ enabled: S.enabled, total: out.length, qualified: qual.length, pending: out.filter(x => ['registered', 'pending_qualification'].includes(x.status)).length, suspicious: out.filter(x => x.review === 'pending').length, rejected: out.filter(x => x.status === 'rejected').length, conversion: out.length ? Math.round(qual.length * 1000 / out.length) / 10 : 0, rewards_paid: paid.n, rewards_count: paid.c, rewards_pending: out.filter(x => ['qualified', 'reward_pending'].includes(x.status)).reduce((a, x) => a + calcReward(S.referrer, x.qualified_amount), 0), campaign: { start: S.start, end: S.end, enabled: S.enabled, total: out.length, rewarded: out.filter(x => x.status === 'rewarded').length, rewards_paid: paid.n }, top: Object.values(by).sort((a, b2) => b2.total - a.total).slice(0, 10) });
+      }
+      const list = out.filter(x => !fl || x.status === fl || (fl === 'suspicious' && x.review === 'pending'));
+      if (p.endsWith('.csv')) {
+        const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', head = ['referrer', 'referred', 'registered', 'status', 'qualified_amount_ghs', 'reward_ghs', 'reward_date'];
+        return new Response([head.join(','), ...list.map(x => [x.referrer, x.referred, new Date(x.registered).toISOString(), x.status, (x.qualified_amount / 100).toFixed(2), x.reward == null ? '' : (x.reward / 100).toFixed(2), x.reward_date ? new Date(x.reward_date).toISOString() : ''].map(esc).join(','))].join('\n'), { headers: { 'content-type': 'text/csv;charset=utf-8', 'content-disposition': 'attachment; filename="referrals.csv"' } });
+      }
+      return J(list);
+    }
+    if (p === '/api/admin/referral-review') { // {id: referred customer id, action: approve|reject, note}
+      const id = +b.id, note = String(b.note || '').trim().slice(0, 300);
+      if (!id || note.length < 3 || !['approve', 'reject'].includes(b.action)) return err('Write the reason for your decision');
+      await DB.prepare("INSERT INTO referral_review(referred_id,status,note,created) VALUES(?,?,?,?) ON CONFLICT(referred_id) DO UPDATE SET status=excluded.status,note=excluded.note").bind(id, b.action === 'approve' ? 'approved' : 'rejected', note, now()).run();
+      await auditLog(DB, 'referral-' + b.action, 'user:' + id, note);
+      if (b.action === 'approve') await evalReferral(env, id);
       return J({ ok: 1 });
     }
     if (p === '/api/admin/overview') {
@@ -973,7 +1122,184 @@ async function route(req, env, u) {
   const user = await DB.prepare('SELECT * FROM users WHERE id=?').bind(+uid).first();
   if (!user || user.status !== 'active') return err('Account suspended', 403);
   if (+exp - 2592e6 < (user.sess_min || 0)) return err('Please log in again', 401); // session ended by Log Out
+  const dv = String(req.headers.get('x-device-id') || ''); // registered devices: a removed device is signed out
+  if (/^[A-Za-z0-9_-]{8,64}$/.test(dv)) {
+    const d = await DB.prepare('SELECT revoked,last_active FROM devices WHERE user_id=? AND id=?').bind(user.id, dv).first();
+    if (!d) { await DB.prepare('INSERT OR IGNORE INTO devices(user_id,id,name,type,created,last_active) VALUES(?,?,?,?,?,?)').bind(user.id, dv, String(req.headers.get('x-device-name') || 'Unknown phone').replace(/[^\w .()/-]/g, '').slice(0, 60), String(req.headers.get('x-device-type') || 'phone').replace(/[^\w]/g, '').slice(0, 12), now(), now()).run(); await secEvent(DB, user.id, 'device_added'); }
+    else if (d.revoked && +exp - 2592e6 <= d.revoked) return err('This device was removed. Please log in again.', 401);
+    else if (d.revoked || now() - d.last_active > 600000) await DB.prepare('UPDATE devices SET revoked=0,last_active=? WHERE user_id=? AND id=?').bind(now(), user.id, dv).run();
+  }
   if (p.startsWith('/api/support/') || p === '/api/faq') { const r = await customerSupport({ req, env, u, b, user, H }); if (r) return r; }
+
+  // ---- Wallet overview, internal transfers, bank accounts, withdrawals ----
+  if (p === '/api/wallets') {
+    const s = w => DB.prepare('SELECT COALESCE(SUM(CASE WHEN amount>0 THEN amount END),0) i,COALESCE(SUM(CASE WHEN amount<0 THEN -amount END),0) o FROM ledger WHERE user_id=? AND wallet=?').bind(user.id, w).first();
+    const bal = async w => (await DB.prepare('SELECT bal FROM wallets WHERE user_id=? AND type=?').bind(user.id, w).first())?.bal || 0;
+    const m = await s('main'), x = await s('exchange');
+    const pend = (await DB.prepare("SELECT COALESCE(SUM(amount),0) n FROM withdrawals WHERE user_id=? AND status IN('pending','approved','processing')").bind(user.id).first()).n;
+    const cred = (await DB.prepare("SELECT COALESCE(SUM(amount),0) n FROM ledger WHERE user_id=? AND wallet='exchange' AND kind='exchange_credit'").bind(user.id).first()).n;
+    return J({ main: { balance: await bal('main'), in: m.i, out: m.o }, exchange: { balance: await bal('exchange'), in: x.i, out: x.o, pending_withdrawals: pend, total_credits: cred } });
+  }
+  if (p === '/api/transfer/lookup') {
+    if (!await limit(DB, 'tl:' + user.id, 30, 600000)) return err('Too many searches. Please wait a few minutes.', 429);
+    const f = await findUser(DB, b.q);
+    if (!f || f.status !== 'active') return err('No ICEsub account found');
+    if (f.id === user.id) return err('That is your own account');
+    return J({ name: f.name, username: f.username });
+  }
+  if (p === '/api/transfer' || p === '/api/wallet/move') { // free and instant; the wallet type never changes (Main to Main, Exchange to Exchange). move = Exchange to my own Main Wallet
+    const self = p === '/api/wallet/move', wl = self ? 'exchange' : b.wallet === 'exchange' ? 'exchange' : b.wallet === 'main' ? 'main' : null, amt = Math.round(+b.amount * 100), key = String(b.key || '');
+    if (!wl || !(amt >= 100) || amt > 5000000) return err('Enter an amount from GH₵ 1 to GH₵ 50,000');
+    if (!/^[A-Za-z0-9_-]{8,40}$/.test(key)) return err('Bad request');
+    const dup = await DB.prepare('SELECT id FROM transfers WHERE from_user=? AND idem=?').bind(user.id, key).first();
+    if (dup) return J({ ok: 1, id: dup.id, dup: true });
+    let to = user;
+    if (!self) { to = await findUser(DB, b.q); if (!to || to.status !== 'active') return err('No ICEsub account found'); if (to.id === user.id) return err('You cannot send money to yourself'); }
+    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
+    if (!await limit(DB, 'xf:' + user.id, 30, 3600000)) return err('Too many transfers. Please try again later.', 429);
+    const id = rid('X'), tw = self ? 'main' : wl;
+    let res;
+    try {
+      res = await DB.batch([
+        DB.prepare('UPDATE wallets SET bal=bal-? WHERE user_id=? AND type=? AND bal>=?').bind(amt, user.id, wl, amt),
+        led(DB, user.id, wl, -amt, id, self ? 'move_out' : 'transfer_out'),
+        DB.prepare('UPDATE wallets SET bal=bal+? WHERE user_id=? AND type=? AND changes()=1').bind(amt, to.id, tw),
+        led(DB, to.id, tw, amt, id, self ? 'move_in' : 'transfer_in'),
+        DB.prepare("INSERT INTO transfers(id,kind,from_user,to_user,from_wallet,to_wallet,amount,idem,status,created) SELECT ?,?,?,?,?,?,?,?,'success',? WHERE changes()=1").bind(id, self ? 'self' : 'user', user.id, to.id, wl, tw, amt, key, now()),
+      ]);
+    } catch { const d2 = await DB.prepare('SELECT id FROM transfers WHERE from_user=? AND idem=?').bind(user.id, key).first(); return d2 ? J({ ok: 1, id: d2.id, dup: true }) : err('Transfer failed. Nothing was sent.'); }
+    if (res[0].meta.changes !== 1) return err('Not enough in your ' + (wl === 'main' ? 'Main' : 'Exchange') + ' Wallet');
+    if (self) await notify(DB, user.id, 'Moved ' + fm(amt) + ' from Exchange Wallet to Main Wallet. Ref ' + id);
+    else { await notify(DB, user.id, 'You sent ' + fm(amt) + ' to ' + to.name + ' (@' + to.username + ') from your ' + (wl === 'main' ? 'Main' : 'Exchange') + ' Wallet. Ref ' + id); await notify(DB, to.id, 'You received ' + fm(amt) + ' from ' + user.name + ' (@' + user.username + ') in your ' + (wl === 'main' ? 'Main' : 'Exchange') + ' Wallet. Ref ' + id); }
+    return J({ ok: 1, id });
+  }
+  if (p === '/api/transfers') {
+    const dir = u.searchParams.get('dir'), lim = Math.min(+u.searchParams.get('limit') || 15, 50), c = +u.searchParams.get('cursor') || 0;
+    const cond = dir === 'sent' ? "t.from_user=? AND t.kind='user'" : dir === 'received' ? "t.to_user=? AND t.kind='user'" : '(t.from_user=? OR t.to_user=?)', args = dir === 'sent' || dir === 'received' ? [user.id] : [user.id, user.id];
+    const rows = (await DB.prepare(`SELECT t.rowid rw,t.id,t.kind,t.from_user,t.from_wallet wallet,t.amount,t.status,t.created,f.name fname,f.username funame,o.name oname,o.username ouname FROM transfers t JOIN users f ON f.id=t.from_user JOIN users o ON o.id=t.to_user WHERE ${cond} ${c ? 'AND t.rowid<?' : ''} ORDER BY t.rowid DESC LIMIT ?`).bind(...args, ...(c ? [c] : []), lim + 1).all()).results;
+    return J({ items: rows.slice(0, lim).map(r => { const sent = r.from_user === user.id; return { id: r.id, dir: r.kind === 'self' ? 'move' : sent ? 'sent' : 'received', name: r.kind === 'self' ? null : sent ? r.oname : r.fname, username: r.kind === 'self' ? null : sent ? r.ouname : r.funame, wallet: r.wallet, amount: r.amount, status: r.status, created: r.created }; }), next: rows.length > lim ? rows[lim - 1].rw : null });
+  }
+  if (p === '/api/banks') {
+    let list = JSON.parse(await setting(DB, 'banks', '{"t":0,"l":[]}'));
+    if ((!list.l.length || now() - list.t > 864e5) && env.FLW_SECRET) {
+      const r = await fetch('https://api.flutterwave.com/v3/banks/GH', { headers: { Authorization: 'Bearer ' + env.FLW_SECRET } }).then(x => x.json()).catch(() => null);
+      if (r && r.status === 'success' && Array.isArray(r.data)) { list = { t: now(), l: r.data.map(x => ({ code: String(x.code), name: String(x.name) })).slice(0, 300) }; await DB.prepare("INSERT INTO settings(k,v) VALUES('banks',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify(list)).run(); }
+    }
+    return J({ banks: list.l });
+  }
+  if (p === '/api/bank-accounts') return J((await DB.prepare('SELECT id,bank_code,bank_name,acct_no,acct_name,verified,created FROM bank_accounts WHERE user_id=? AND deleted=0 ORDER BY created DESC').bind(user.id).all()).results);
+  if (p === '/api/bank-accounts/add') {
+    const no = String(b.acct_no || '').replace(/\s/g, ''), bn = String(b.bank_name || '').trim().slice(0, 60), bc = String(b.bank_code || '').trim().slice(0, 20);
+    let nm = String(b.acct_name || '').trim().slice(0, 80);
+    if (!/^\d{6,20}$/.test(no)) return err('Enter a valid account number');
+    if (bn.length < 2) return err('Choose your bank');
+    if (nm.length < 2) return err('Enter the account name');
+    if ((await DB.prepare('SELECT COUNT(*) n FROM bank_accounts WHERE user_id=? AND deleted=0').bind(user.id).first()).n >= 5) return err('You can save up to 5 bank accounts');
+    if (await DB.prepare('SELECT 1 a FROM bank_accounts WHERE user_id=? AND acct_no=? AND bank_name=? AND deleted=0').bind(user.id, no, bn).first()) return err('This account is already saved');
+    if (!await limit(DB, 'ba:' + user.id, 10, 3600000)) return err('Too many attempts. Try again later.', 429);
+    let verified = 0;
+    if (env.FLW_SECRET && bc) { // account name check with Flutterwave where it is supported
+      const r = await fetch('https://api.flutterwave.com/v3/accounts/resolve', { method: 'POST', headers: { Authorization: 'Bearer ' + env.FLW_SECRET, 'content-type': 'application/json' }, body: JSON.stringify({ account_number: no, account_bank: bc }) }).then(x => x.json()).catch(() => null);
+      if (r && r.status === 'success' && r.data && r.data.account_name) { verified = 1; nm = String(r.data.account_name).slice(0, 80); }
+      else if (r && /invalid|not found|could not|unable to resolve/i.test(String(r.message || ''))) return err('We could not verify this account. Check the bank and account number.');
+    }
+    const id = rid('B');
+    await DB.prepare('INSERT INTO bank_accounts(id,user_id,bank_code,bank_name,acct_no,acct_name,verified,created) VALUES(?,?,?,?,?,?,?,?)').bind(id, user.id, bc || null, bn, no, nm, verified, now()).run();
+    await secEvent(DB, user.id, 'bank_added', bn + ' ••••' + no.slice(-4));
+    return J({ ok: 1, id, verified: !!verified, name: nm });
+  }
+  if (p === '/api/bank-accounts/remove') { await DB.prepare('UPDATE bank_accounts SET deleted=1 WHERE id=? AND user_id=?').bind(String(b.id || ''), user.id).run(); return J({ ok: 1 }); }
+  if (p === '/api/withdraw/preview') {
+    const amt = Math.round(+b.amount * 100);
+    if (!(amt >= 1000)) return err('Minimum withdrawal is GH₵ 10');
+    const fee = calcFee(await feeRule(DB), amt);
+    return J({ amount: amt, fee, net: amt - fee });
+  }
+  if (p === '/api/withdraw') { // Exchange Wallet to a bank account. Never automatic: Admin pays it by hand.
+    const amt = Math.round(+b.amount * 100);
+    if (!(amt >= 1000)) return err('Minimum withdrawal is GH₵ 10');
+    const bank = await DB.prepare('SELECT * FROM bank_accounts WHERE id=? AND user_id=? AND deleted=0').bind(String(b.bank_id || ''), user.id).first();
+    if (!bank) return err('Choose a bank account');
+    if (!bank.verified && !JSON.parse(await setting(DB, 'allow_unverified_bank', 'false'))) return err('This bank account is not verified yet. Please contact support.');
+    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
+    const rule = await feeRule(DB), fee = calcFee(rule, amt), id = rid('W');
+    if (!await debit(DB, user.id, 'exchange', amt, id, 'withdrawal_reserved')) return err('Not enough in Exchange Wallet');
+    await DB.batch([
+      DB.prepare('INSERT INTO withdrawals(id,user_id,amount,fee,method,account,status,note,created,bank_id,fee_rule) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id, user.id, amt, fee, bank.bank_name, bank.acct_no + ' · ' + bank.acct_name, 'pending', '', now(), bank.id, JSON.stringify({ ...rule, applied: fee })),
+      DB.prepare("INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,'withdrawal','Withdrawal',?,'pending','exchange',NULL,?)").bind(id, user.id, amt, now()),
+    ]);
+    await notify(DB, user.id, 'Withdrawal ' + id + ' received: ' + fm(amt) + ', fee ' + fm(fee) + '. You will receive ' + fm(amt - fee) + ' once Admin has paid it.');
+    return J({ id, fee, net: amt - fee });
+  }
+  if (p === '/api/withdrawals') {
+    const lim = Math.min(+u.searchParams.get('limit') || 15, 50), c = +u.searchParams.get('cursor') || 0;
+    const rows = (await DB.prepare(`SELECT rowid rw,id,amount,fee,method,account,status,payref,note,created,paid_at FROM withdrawals WHERE user_id=? ${c ? 'AND rowid<?' : ''} ORDER BY rowid DESC LIMIT ?`).bind(user.id, ...(c ? [c] : []), lim + 1).all()).results;
+    return J({ items: rows.slice(0, lim).map(({ rw, ...x }) => ({ ...x, net: x.amount - x.fee })), next: rows.length > lim ? rows[lim - 1].rw : null });
+  }
+  if (p === '/api/withdrawal') { const x = await DB.prepare('SELECT id,amount,fee,method,account,status,payref,note,created,paid_at FROM withdrawals WHERE id=? AND user_id=?').bind(String(u.searchParams.get('id') || ''), user.id).first(); return x ? J({ ...x, net: x.amount - x.fee }) : err('Not found', 404); }
+  // ---- Referral (customer) ----
+  if (p === '/api/referral' || p === '/api/referral/history') {
+    const S = await refSettings(DB);
+    if (!user.ref_code) for (let i = 0; i < 4 && !user.ref_code; i++) { const c = [...crypto.getRandomValues(new Uint8Array(6))].map(x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''); try { await DB.prepare('UPDATE users SET ref_code=? WHERE id=? AND ref_code IS NULL').bind(c, user.id).run(); user.ref_code = c; } catch { } }
+    let rows = await refRows(DB, 'u.referred_by=?', [user.id], 200);
+    for (const x of rows.slice(0, 100)) if (x.ramt == null && x.rvs !== 'rejected') await evalReferral(env, x.id);
+    rows = await refRows(DB, 'u.referred_by=?', [user.id], 200);
+    const list = []; for (const x of rows) { const s = await refStatus(DB, S, x); list.push({ name: maskName(x.username), registered: x.created, status: s.st, qualified_amount: s.q, reward: x.ramt, reward_date: x.rdate, base: s.q }); }
+    if (p === '/api/referral/history') return J(list.slice(0, 100));
+    const paid = (await DB.prepare("SELECT COALESCE(SUM(amount),0) n FROM referral_rewards WHERE user_id=? AND status='paid'").bind(user.id).first()).n;
+    const waiting = list.filter(x => ['qualified', 'reward_pending'].includes(x.status)).reduce((a, x) => a + calcReward(S.referrer, x.base), 0);
+    return J({ code: user.ref_code, link: u.origin + '/?ref=' + user.ref_code + '#register', enabled: S.enabled, rules: { mode: S.mode, min_deposit: S.min_deposit, deposit_rule: S.deposit_rule, referrer: S.referrer, referred: S.referred, wallet: S.wallet, start: S.start, end: S.end },
+      stats: { total: list.length, successful: list.filter(x => x.status === 'rewarded').length, pending: list.filter(x => ['registered', 'pending_qualification'].includes(x.status)).length, qualified: list.filter(x => ['qualified', 'reward_pending', 'rewarded'].includes(x.status)).length, earnings: paid, available: waiting, paid } });
+  }
+  // ---- Security and privacy ----
+  if (p === '/api/security/pin') {
+    const nx = String(b.next || '');
+    if (!/^\d{4}$/.test(nx)) return err('The new PIN must be 4 digits');
+    if (nx === String(b.current || '')) return err('Choose a different PIN');
+    const bad = await checkPin(env, user, b.current); if (bad) return err(bad);
+    const s = rnd(); await DB.prepare('UPDATE users SET pin=?,pins=?,pin_fails=0 WHERE id=?').bind(await pbk(nx, s, env), s, user.id).run();
+    await secEvent(DB, user.id, 'pin_changed'); await notify(DB, user.id, 'Your Transaction PIN was changed. If this was not you, contact support now.');
+    return J({ ok: 1 });
+  }
+  if (p === '/api/security/password') {
+    const nx = String(b.next || '');
+    if (!await limit(DB, 'cp:' + user.id, 6, 600000)) return err('Too many attempts. Please wait a few minutes.', 429);
+    if (await pbk(String(b.current || ''), user.pws, env) !== user.pw) return err('Your current password is wrong');
+    if (nx.length < 8 || !/[A-Za-z]/.test(nx) || !/\d/.test(nx)) return err('Use at least 8 characters with letters and numbers');
+    if (nx === String(b.current)) return err('Choose a different password');
+    const s = rnd(); await DB.prepare('UPDATE users SET pw=?,pws=?,pw_fails=0,sess_min=? WHERE id=?').bind(await pbk(nx, s, env), s, now(), user.id).run(); // every other session is signed out
+    await secEvent(DB, user.id, 'password_changed'); await notify(DB, user.id, 'Your password was changed. If this was not you, contact support now.');
+    return J({ ok: 1, token: await sign(user.id, env) });
+  }
+  if (p === '/api/security/overview') return J({ signed_in_at: +exp - 2592e6, pin_set: !!user.pin, pin_locked: user.pin_fails >= 5, pw_locked: user.pw_fails >= 5, devices: (await DB.prepare('SELECT COUNT(*) n FROM devices WHERE user_id=? AND revoked=0').bind(user.id).first()).n });
+  if (p === '/api/security/activity') return J((await DB.prepare('SELECT kind,detail,created FROM security_events WHERE user_id=? ORDER BY id DESC LIMIT 50').bind(user.id).all()).results);
+  if (p === '/api/security/devices') { const cur = req.headers.get('x-device-id') || ''; return J((await DB.prepare('SELECT id,name,type,created,last_active FROM devices WHERE user_id=? AND revoked=0 ORDER BY last_active DESC').bind(user.id).all()).results.map(d => ({ ...d, current: d.id === cur }))); }
+  if (p === '/api/security/device-remove') {
+    const id = String(b.id || '');
+    if (id === (req.headers.get('x-device-id') || '')) return err('Use Log Out to leave this phone');
+    const r = await DB.prepare('UPDATE devices SET revoked=? WHERE user_id=? AND id=? AND revoked=0').bind(now(), user.id, id).run();
+    if (r.meta.changes === 1) await secEvent(DB, user.id, 'device_removed');
+    return J({ ok: 1 });
+  }
+  // ---- Profile information ----
+  if (p === '/api/profile/update') {
+    const name = String(b.name ?? user.name).trim(), un = String(b.username ?? user.username ?? '').trim().toLowerCase(), em = String(b.email ?? user.email ?? '').trim().toLowerCase(), ph = String(b.phone ?? user.phone).trim();
+    if (name.length < 2 || name.length > 60) return err('Enter your full name');
+    if (!/^[a-z][a-z0-9_]{2,19}$/.test(un)) return err('Username: 3-20 characters, start with a letter, use letters, numbers or _');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return err('Enter a valid email address');
+    if (!phoneOk(ph)) return err('Enter a valid Ghana phone number');
+    const changed = [un !== user.username && 'username', em !== user.email && 'email', ph !== user.phone && 'phone number'].filter(Boolean);
+    if (changed.length) { // these are login details, so the current password is asked first
+      if (!await limit(DB, 'pu:' + user.id, 8, 600000)) return err('Too many attempts. Please wait a few minutes.', 429);
+      if (await pbk(String(b.password || ''), user.pws, env) !== user.pw) return err('Enter your current password to change your ' + changed.join(' and '));
+      const d = await DB.prepare('SELECT phone,email FROM users WHERE id<>? AND (phone=? OR email=? OR username=?)').bind(user.id, ph, em, un).first();
+      if (d) return err(d.phone === ph ? 'This phone number is already registered' : d.email === em ? 'This email is already registered' : 'This username is taken');
+    }
+    try { await DB.prepare('UPDATE users SET name=?,username=?,email=?,phone=? WHERE id=?').bind(name, un, em, ph, user.id).run(); } catch { return err('Those details are already used by another account'); }
+    if (changed.length || name !== user.name) await secEvent(DB, user.id, 'profile_changed', [name !== user.name && 'name', ...changed].filter(Boolean).join(', '));
+    return J({ ok: 1, name, username: un, email: em, phone: ph });
+  }
+  if (p === '/api/docs') return J({ terms: await setting(DB, 'doc_terms', ''), privacy: await setting(DB, 'doc_privacy', '') });
 
   // ---- Profile: picture and Log Out (a customer can only ever touch their own record) ----
   if (p === '/api/profile/avatar') {
@@ -995,6 +1321,7 @@ async function route(req, env, u) {
   if (p === '/api/logout') { await DB.prepare('UPDATE users SET sess_min=? WHERE id=?').bind(now(), user.id).run(); return J({ ok: 1 }); }
 
   if (p === '/api/me') {
+    if (user.referred_by) await evalReferral(env, user.id).catch(() => { });
     const w = (await DB.prepare('SELECT type,bal FROM wallets WHERE user_id=?').bind(user.id).all()).results;
     const bal = t => w.find(x => x.type === t)?.bal || 0;
     const bio = (await DB.prepare('SELECT COUNT(*) n FROM creds WHERE user_id=?').bind(user.id).first()).n > 0;
@@ -1046,9 +1373,9 @@ async function route(req, env, u) {
 
   // ---- HISTORY: money movements inside the Main and Exchange wallets (from the ledger) ----
   if (p === '/api/history') {
-    const q = u.searchParams, wl = q.get('wallet') === 'exchange' ? 'exchange' : 'main', lim = Math.min(+q.get('limit') || 15, 50);
-    const w = [], a = [user.id, wl];
-    const K = { deposits: ['deposit'], purchases: ['purchase'], exchange: ['exchange_credit'], withdrawals: ['withdrawal_reserved', 'withdrawal_reversed'], refunds: ['refund'], adjustments: ['adjustment'] }[q.get('type')];
+    const q = u.searchParams, wl = ['exchange', 'all'].includes(q.get('wallet')) ? q.get('wallet') : 'main', lim = Math.min(+q.get('limit') || 15, 50);
+    const w = [], a = wl === 'all' ? [user.id] : [user.id, wl];
+    const K = { transfers: ['transfer_out', 'transfer_in', 'move_out', 'move_in'], referrals: ['referral_reward'], deposits: ['deposit'], purchases: ['purchase'], exchange: ['exchange_credit'], withdrawals: ['withdrawal_reserved', 'withdrawal_reversed'], refunds: ['refund'], adjustments: ['adjustment'] }[q.get('type')];
     if (K) { w.push('kind IN(' + K.map(() => '?').join() + ')'); a.push(...K); }
     if (q.get('dir') === 'in') w.push('amount>0'); else if (q.get('dir') === 'out') w.push('amount<0');
     if (['completed', 'pending', 'reserved', 'reversed'].includes(q.get('status'))) { w.push('st=?'); a.push(q.get('status')); }
@@ -1059,9 +1386,9 @@ async function route(req, env, u) {
     if (s) { w.push("(ref LIKE ? ESCAPE '\\' OR ttl LIKE ? ESCAPE '\\' OR note LIKE ? ESCAPE '\\' OR kind LIKE ? ESCAPE '\\')"); a.push(like(s), like(s), like(s), like(s)); }
     const c = +q.get('cursor');
     if (c > 0) { w.push('id<?'); a.push(c); }
-    const rows = (await DB.prepare(`SELECT * FROM (${HSQL} AND l.wallet=?) ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY id DESC LIMIT ?`).bind(...a, lim + 1).all()).results;
-    const sm = await DB.prepare('SELECT COALESCE(SUM(CASE WHEN amount>0 THEN amount END),0) i,COALESCE(SUM(CASE WHEN amount<0 THEN -amount END),0) o FROM ledger WHERE user_id=? AND wallet=?').bind(user.id, wl).first();
-    const bal = (await DB.prepare('SELECT bal FROM wallets WHERE user_id=? AND type=?').bind(user.id, wl).first())?.bal || 0;
+    const rows = (await DB.prepare(`SELECT * FROM (${HSQL}${wl === 'all' ? '' : ' AND l.wallet=?'}) ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY id DESC LIMIT ?`).bind(...a, lim + 1).all()).results;
+    const sm = await DB.prepare('SELECT COALESCE(SUM(CASE WHEN amount>0 THEN amount END),0) i,COALESCE(SUM(CASE WHEN amount<0 THEN -amount END),0) o FROM ledger WHERE user_id=?' + (wl === 'all' ? '' : ' AND wallet=?')).bind(...(wl === 'all' ? [user.id] : [user.id, wl])).first();
+    const bal = wl === 'all' ? (await DB.prepare('SELECT COALESCE(SUM(bal),0) bal FROM wallets WHERE user_id=?').bind(user.id).first()).bal : (await DB.prepare('SELECT bal FROM wallets WHERE user_id=? AND type=?').bind(user.id, wl).first())?.bal || 0;
     return J({ items: rows.slice(0, lim).map(hrow), summary: { balance: bal, in: sm.i, out: sm.o }, next: rows.length > lim ? rows[lim - 1].id : null });
   }
   if (p === '/api/history/item') {
@@ -1120,16 +1447,6 @@ async function route(req, env, u) {
     return J({ link });
   }
 
-  if (p === '/api/withdraw') {
-    const amt = Math.round(+b.amount * 100);
-    if (!(amt >= 1000)) return err('Minimum withdrawal is GH₵ 10');
-    if (!b.method || !b.account || String(b.account).length < 5) return err('Enter your payout details');
-    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
-    const id = rid('W'), fee = Math.ceil(amt * +await setting(DB, 'wd_fee_pct', 1) / 100);
-    if (!await debit(DB, user.id, 'exchange', amt, id, 'withdrawal_reserved')) return err('Not enough in Exchange Wallet');
-    await DB.batch([DB.prepare('INSERT INTO withdrawals(id,user_id,amount,fee,method,account,status,note,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, user.id, amt, fee, b.method, b.account, 'pending', '', now()), DB.prepare('INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, user.id, 'withdrawal', 'Withdrawal', amt, 'pending', 'exchange', null, now())]);
-    return J({ id, net: amt - fee });
-  }
 
   if (p === '/api/buy') {
     const sv = SERVICES[b.service];
