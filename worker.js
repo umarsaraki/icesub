@@ -47,6 +47,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS referral_review(referred_id INTEGER PRIMARY KEY,status TEXT,note TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS devices(user_id INT,id TEXT,name TEXT,type TEXT,created INT,last_active INT,revoked INT DEFAULT 0,PRIMARY KEY(user_id,id))`,
   `CREATE TABLE IF NOT EXISTS security_events(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,kind TEXT,detail TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS login_events(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INT,method TEXT,ok INT,device TEXT,created INT)`,
+  `CREATE TABLE IF NOT EXISTS bio_tokens(t TEXT PRIMARY KEY,user_id INT,exp INT,used INT DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS avatars(user_id INTEGER PRIMARY KEY,mime TEXT,data TEXT,updated INT)`,
   `CREATE TABLE IF NOT EXISTS creds(id TEXT PRIMARY KEY,user_id INT,pub TEXT,created INT)`,
   `CREATE TABLE IF NOT EXISTS chal(c TEXT PRIMARY KEY,uid INT,exp INT)`,
@@ -74,7 +76,12 @@ const refundTx = (DB, t, kind = 'refund') => DB.batch([
   DB.prepare('UPDATE wallets SET bal=bal+? WHERE user_id=? AND type=? AND changes()=1').bind(t.amount, t.user_id, t.wallet),
   led(DB, t.user_id, t.wallet, t.amount, t.id, kind),
 ]);
-const notify = (DB, uid, msg) => DB.prepare('INSERT INTO notes(user_id,msg,created) VALUES(?,?,?)').bind(uid, msg, now()).run();
+const notifCat = m => /password|PIN|device|login|logged/i.test(m) ? 'security' : /Referral/i.test(m) ? 'referral' : /support|chat|conversation/i.test(m) ? 'support' : /Deposit|funded|static account/i.test(m) ? 'wallet' : /\bsent\b|received .* from|Moved|transfer/i.test(m) ? 'transfers' : 'transactions';
+const notify = async (DB, uid, msg) => {
+  const c = notifCat(String(msg));
+  if (c !== 'security') { const u = await DB.prepare('SELECT notif_prefs p FROM users WHERE id=?').bind(uid).first(); try { if (u && u.p && JSON.parse(u.p)[c] === false) return; } catch { } }
+  return DB.prepare('INSERT INTO notes(user_id,msg,created) VALUES(?,?,?)').bind(uid, msg, now()).run();
+};
 const setting = async (DB, k, d) => (await DB.prepare('SELECT v FROM settings WHERE k=?').bind(k).first())?.v ?? d;
 
 // ---- Flutterwave ----
@@ -95,10 +102,14 @@ async function settle(env, ref) {
   const x = r.data;
   if (!x) return 'pending';
   if (x.status === 'failed') { await DB.batch([DB.prepare("UPDATE deposits SET status='failed' WHERE ref=? AND status='pending'").bind(ref), DB.prepare("UPDATE txns SET status='failed' WHERE id=?").bind(ref)]); return 'failed'; }
-  if (x.status !== 'successful' || x.currency !== d.cur || +x.amount < +d.pay) return 'pending';
+  if (x.status !== 'successful') return 'pending';
+  if (x.currency !== d.cur || (x.tx_ref && x.tx_ref !== ref) || !(+x.amount >= +d.pay - 0.005)) { // paid something other than the quote: never credit, hold for review
+    await DB.prepare("UPDATE deposits SET status='review',note=? WHERE ref=? AND status='pending'").bind('Payment did not match the quote: paid ' + x.amount + ' ' + x.currency + ', expected ' + d.pay + ' ' + d.cur, ref).run();
+    return 'review';
+  }
   const w = d.kind === 'fund' ? 'main' : 'exchange';
   const res = await DB.batch([
-    DB.prepare("UPDATE deposits SET status='success' WHERE ref=? AND status='pending'").bind(ref),
+    DB.prepare("UPDATE deposits SET status='success',note=? WHERE ref=? AND status='pending'").bind(+x.amount > +d.pay + 0.005 ? 'Customer paid ' + x.amount + ' ' + x.currency + ' (quote ' + d.pay + ')' : null, ref),
     DB.prepare('UPDATE wallets SET bal=bal+? WHERE user_id=? AND type=? AND changes()=1').bind(d.ghs, d.user_id, w),
     led(DB, d.user_id, w, d.ghs, ref, d.kind === 'fund' ? 'deposit' : 'exchange_credit'),
     DB.prepare("UPDATE txns SET status='success' WHERE id=?").bind(ref),
@@ -285,6 +296,40 @@ async function refStatus(DB, S, x) { // Registered / Pending Qualification / Qua
   return { st: S.mode === 'registration' ? 'registered' : 'pending_qualification', q: q.amount };
 }
 
+// ---- Fingerprint (or PIN) confirmation, Exchange rates from Flutterwave, admin roles ----
+async function confirmAuth(env, u, b) { // Transaction PIN, or a one-time fingerprint confirmation made a moment ago
+  if (b.bt) {
+    const r = await env.DB.prepare('UPDATE bio_tokens SET used=1 WHERE t=? AND user_id=? AND used=0 AND exp>?').bind(String(b.bt), u.id, now()).run();
+    return r.meta.changes === 1 ? null : 'Fingerprint confirmation expired. Please try again or use your PIN.';
+  }
+  return checkPin(env, u, b.pin);
+}
+const r2 = x => Math.round(x * 100) / 100;
+async function exSettings(DB) {
+  const S = JSON.parse(await setting(DB, 'exchange', '{}')), legacy = +await setting(DB, 'fee_pct', 3);
+  return { enabled: false, currencies: {}, ...S, fee: { enabled: true, type: 'percent', value: legacy, per: {}, ...(S.fee || {}) } };
+}
+function exFee(S, cur, amt) { // fee is charged in the paying currency and shown before the customer confirms
+  const r = S.fee.per[cur] || S.fee;
+  if (!S.fee.enabled) return 0;
+  return r.type === 'fixed' ? +r.value || 0 : Math.ceil(amt * (+r.value || 0)) / 100;
+}
+async function fxRate(env, cur) { // Flutterwave's transfer rate: GHS you get for 1 unit of the paying currency. Never typed in by Admin.
+  if (!env.FLW_SECRET) throw new Error('nokey');
+  const r = await fetch('https://api.flutterwave.com/v3/transfers/rates?amount=1000&destination_currency=GHS&source_currency=' + encodeURIComponent(cur), { headers: { Authorization: 'Bearer ' + env.FLW_SECRET } }).then(x => x.json()).catch(() => null);
+  const rate = r && r.status === 'success' && r.data ? +r.data.rate : 0;
+  if (!(rate > 0)) throw new Error('norate');
+  return rate;
+}
+async function adminRole(req, env) { // Super Admin (ADMIN_KEY) or a Finance / Read-only staff account
+  if (await isAdmin(req, env)) return 'super';
+  const [id, exp, sig] = (req.headers.get('x-agent-token') || '').split('.');
+  if (!sig || +exp < now() || sig !== await mac('agent:' + id + '.' + exp, env)) return null;
+  const a = await env.DB.prepare('SELECT role,active FROM agents WHERE id=?').bind(+id).first();
+  return a && a.active && ['finance', 'readonly'].includes(a.role) ? a.role : null;
+}
+const FIN_RE = /^\/api\/admin\/(overview|withdrawals?|deposits?-review|fees|bank-accounts|bank-verify|transfers|referral-[a-z]+|referrals(\.csv)?|exchange-[a-z]+|webhooks|ledger|transactions)$/;
+
 const part = t => html.split(`<!--${t}-->`)[1].split(`<!--/${t}-->`)[0].trim();
 const APP = part('ICESUB_APP'), ADMIN = part('ICESUB_ADMIN');
 
@@ -402,7 +447,7 @@ async function addMsg(DB, conv, who, body, o = {}) {
 
 // ---------- agent availability + automatic assignment ----------
 async function avail(DB) {
-  const rows = (await DB.prepare("SELECT a.id,a.status,a.last_seen,a.max_chats,(SELECT COUNT(*) FROM convs c WHERE c.agent_id=a.id AND c.status='active') n FROM agents a WHERE a.active=1").all()).results;
+  const rows = (await DB.prepare("SELECT a.id,a.status,a.last_seen,a.max_chats,(SELECT COUNT(*) FROM convs c WHERE c.agent_id=a.id AND c.status='active') n FROM agents a WHERE a.active=1 AND a.role IN('agent','supervisor')").all()).results;
   const fresh = rows.filter(r => r.last_seen > now() - AV_MS), on = fresh.filter(r => r.status === 'online');
   return { state: on.length ? 'online' : fresh.some(r => r.status === 'away') ? 'away' : 'offline', online: on.length, free: on.filter(r => r.n < r.max_chats), rows: fresh };
 }
@@ -605,6 +650,7 @@ async function agentApi({ req, env, u, b, H }) {
   }
   const act = await actor(req, env, H);
   if (!act) return err('Please sign in', 401);
+  if (['finance', 'readonly'].includes(act.role) && p !== '/api/agent/me') return err('Not allowed', 403); // finance staff do not use the support desk
   const sup = act.role === 'super' || act.role === 'supervisor', isSuper = act.role === 'super', t = now();
   const log = (action, target, detail) => DB.prepare('INSERT INTO audit(actor,action,target,detail,created) VALUES(?,?,?,?,?)').bind(act.tag, action, target || null, detail ? String(detail).slice(0, 300) : null, now()).run();
   const getConv = id => DB.prepare('SELECT * FROM convs WHERE id=?').bind(String(id || '')).first();
@@ -652,7 +698,7 @@ async function agentApi({ req, env, u, b, H }) {
     const history = (await DB.prepare("SELECT id,cat,status,created FROM convs WHERE user_id=? AND id<>? ORDER BY created DESC LIMIT 10").bind(cv.user_id, cv.id).all()).results;
     const rating = await DB.prepare('SELECT stars,comment FROM ratings WHERE conv=?').bind(cv.id).first();
     const out = { customer: { id: cu.id, name: cu.name, phone: cv.agent_id === act.id || sup ? cu.phone : null, status: cu.status, since: cu.created }, cat: CATS[cv.cat]?.[0] || cv.cat, txn: cv.txn, history, rating };
-    if (sup) out.wallets = (await DB.prepare('SELECT type,bal FROM wallets WHERE user_id=?').bind(cv.user_id).all()).results; // balances for supervisors only, read-only
+    if (isSuper) out.wallets = (await DB.prepare('SELECT type,bal FROM wallets WHERE user_id=?').bind(cv.user_id).all()).results; // balances for supervisors only, read-only
     return J(out);
   }
   if (p === '/api/agent/txn') { // transaction of THIS conversation's customer; delivery tokens/PINs are never shown to agents
@@ -772,7 +818,7 @@ async function agentApi({ req, env, u, b, H }) {
   // ----- Super Admin only -----
   if (p === '/api/agent/agent-save') {
     if (!isSuper) return err('Only the Super Admin can manage agents', 403);
-    const un = String(b.username || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 60), role = b.role === 'supervisor' ? 'supervisor' : 'agent';
+    const un = String(b.username || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 60), role = ['supervisor', 'finance', 'readonly'].includes(b.role) ? b.role : 'agent';
     const max = Math.min(Math.max(Math.round(+b.max_chats) || 3, 1), 20), shift = String(b.shift || '').slice(0, 80), pw = String(b.password || '');
     if (pw && pw.length < 8) return err('Password must be at least 8 characters');
     if (b.id) {
@@ -824,7 +870,7 @@ export default {
     if (!ready) {
       await env.DB.batch([...SCHEMA, ...SUPPORT_SCHEMA].map(s => env.DB.prepare(s)));
       for (const c of ['email TEXT', 'username TEXT', 'ref_code TEXT', 'referred_by INT']) await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + c).run().catch(() => {}); // for databases made before these columns
-      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'users ADD COLUMN sess_min INT DEFAULT 0', 'txns ADD COLUMN rcpt TEXT', 'deposits ADD COLUMN note TEXT', 'deposits ADD COLUMN flw_ref TEXT', 'withdrawals ADD COLUMN payref TEXT', 'withdrawals ADD COLUMN paid_at INT', 'withdrawals ADD COLUMN bank_id TEXT', 'withdrawals ADD COLUMN fee_rule TEXT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
+      for (const c of ['ledger ADD COLUMN bal_after INT', 'ledger ADD COLUMN note TEXT', 'txns ADD COLUMN meta TEXT', 'users ADD COLUMN sess_min INT DEFAULT 0', 'txns ADD COLUMN rcpt TEXT', 'deposits ADD COLUMN note TEXT', 'deposits ADD COLUMN flw_ref TEXT', 'withdrawals ADD COLUMN payref TEXT', 'withdrawals ADD COLUMN paid_at INT', 'withdrawals ADD COLUMN bank_id TEXT', 'withdrawals ADD COLUMN fee_rule TEXT', 'users ADD COLUMN pw_locked_until INT DEFAULT 0', 'users ADD COLUMN notif_prefs TEXT', 'quotes ADD COLUMN fee_amt TEXT', 'quotes ADD COLUMN total TEXT', 'quotes ADD COLUMN fee_rule TEXT', 'deposits ADD COLUMN quote_id TEXT']) await env.DB.prepare('ALTER TABLE ' + c).run().catch(() => {}); // for databases made before history
       await env.DB.batch(IDX.map(s => env.DB.prepare(s)));
       await seedFaq(env.DB);
       ready = 1;
@@ -861,14 +907,22 @@ async function route(req, env, u) {
     await DB.batch([DB.prepare("INSERT INTO wallets(user_id,type) VALUES(?,'main')").bind(id), DB.prepare("INSERT INTO wallets(user_id,type) VALUES(?,'exchange')").bind(id)]);
     return J({ token: await sign(id, env) });
   }
-  if (p === '/api/login') { // b.id = phone, email or username
+  if (p === '/api/login') { // b.id = phone, email or username. After 5 wrong passwords login is paused for 15 minutes.
     const k = String(b.id || '').trim().toLowerCase();
     const x = k && await DB.prepare('SELECT * FROM users WHERE phone=? OR email=? OR username=?').bind(k, k, k).first();
     if (!x) return err('Wrong login details or password');
     if (x.status !== 'active') return err('Account suspended. Contact support.');
-    if (x.pw_fails >= 5) return err('Account locked. Tap Forgot Password to contact support.');
-    if (await pbk(b.password || '', x.pws, env) !== x.pw) { await DB.prepare('UPDATE users SET pw_fails=pw_fails+1 WHERE id=?').bind(x.id).run(); return err('Wrong login details or password'); }
-    await DB.prepare('UPDATE users SET pw_fails=0 WHERE id=?').bind(x.id).run();
+    const dev = String(req.headers.get('x-device-name') || '').replace(/[^\w .()/-]/g, '').slice(0, 60);
+    if ((x.pw_locked_until || 0) > now()) return err('Too many wrong passwords. Login is paused. Try again in ' + Math.ceil((x.pw_locked_until - now()) / 60000) + ' minutes.', 429);
+    if (await pbk(b.password || '', x.pws, env) !== x.pw) {
+      const f = (x.pw_fails || 0) + 1, lock = f >= 5;
+      await DB.prepare('UPDATE users SET pw_fails=?,pw_locked_until=? WHERE id=?').bind(lock ? 0 : f, lock ? now() + 15 * 60000 : 0, x.id).run();
+      await DB.prepare('INSERT INTO login_events(user_id,method,ok,device,created) VALUES(?,?,0,?,?)').bind(x.id, 'password', dev, now()).run();
+      await secEvent(DB, x.id, lock ? 'login_paused' : 'login_failed', lock ? 'Login paused for 15 minutes after 5 wrong passwords' : dev);
+      return err(lock ? 'Too many wrong passwords. Login is paused for 15 minutes.' : 'Wrong login details or password', lock ? 429 : 400);
+    }
+    await DB.prepare('UPDATE users SET pw_fails=0,pw_locked_until=0 WHERE id=?').bind(x.id).run();
+    await DB.prepare('INSERT INTO login_events(user_id,method,ok,device,created) VALUES(?,?,1,?,?)').bind(x.id, 'password', dev, now()).run();
     return J({ token: await sign(x.id, env) });
   }
   if (p === '/api/forgot') { // opens a support ticket; same reply whether or not the account exists
@@ -897,6 +951,7 @@ async function route(req, env, u) {
     } catch { return err('Fingerprint check failed', 401); }
     const x = await DB.prepare('SELECT status FROM users WHERE id=?').bind(c.user_id).first();
     if (!x || x.status !== 'active') return err('Account suspended. Contact support.', 403);
+    await DB.prepare('INSERT INTO login_events(user_id,method,ok,device,created) VALUES(?,?,1,?,?)').bind(c.user_id, 'fingerprint', String(req.headers.get('x-device-name') || '').replace(/[^\w .()/-]/g, '').slice(0, 60), now()).run();
     return J({ token: await sign(c.user_id, env) });
   }
 
@@ -922,7 +977,8 @@ async function route(req, env, u) {
 
   // ---- Admin (header x-admin-key) ----
   if (p.startsWith('/api/admin/')) {
-    if (!await isAdmin(req, env)) return err('forbidden', 403);
+    const role = await adminRole(req, env);
+    if (!role || (role !== 'super' && (!FIN_RE.test(p) || (role === 'readonly' && req.method !== 'GET')))) return err('forbidden', 403); // Finance Admin and Read-only Admin only reach the finance pages
     // ---- Integrations: keys, webhook, admin email (values are never sent back to the browser) ----
     if (p === '/api/admin/config') {
       const own = await loadCfg(env, true), base = Object.getPrototypeOf(env) || env;
@@ -966,7 +1022,7 @@ async function route(req, env, u) {
     }
     if (p === '/api/admin/webhooks') return J((await DB.prepare('SELECT id,event,ref,status,note,created FROM webhook_events ORDER BY created DESC LIMIT 30').all()).results);
     // ---- Finance: deposits that need a decision ----
-    if (p === '/api/admin/deposits-review') return J((await DB.prepare("SELECT d.ref,d.ghs,d.pay,d.cur,d.note,d.flw_ref,d.created,u.name,u.phone FROM deposits d JOIN users u ON u.id=d.user_id WHERE d.status='review' ORDER BY d.created DESC LIMIT 100").all()).results);
+    if (p === '/api/admin/deposits-review') return J((await DB.prepare("SELECT d.ref,d.kind,d.ghs,d.pay,d.cur,d.note,d.flw_ref,d.created,u.name,u.phone FROM deposits d JOIN users u ON u.id=d.user_id WHERE d.status='review' ORDER BY d.created DESC LIMIT 100").all()).results);
     if (p === '/api/admin/deposit-review') { // {ref,action:credit|reject,note}  credit needs a written reason and is ledgered + audited
       const d = await DB.prepare("SELECT * FROM deposits WHERE ref=? AND status='review'").bind(String(b.ref || '')).first(), note = String(b.note || '').trim().slice(0, 300);
       if (!d) return err('Not found or already decided');
@@ -975,13 +1031,31 @@ async function route(req, env, u) {
       if (b.action !== 'credit' || !(d.ghs > 0)) return err('Bad request');
       const res = await DB.batch([
         DB.prepare("UPDATE deposits SET status='success',note=? WHERE ref=? AND status='review'").bind(note, d.ref),
-        DB.prepare("UPDATE wallets SET bal=bal+? WHERE user_id=? AND type='main' AND changes()=1").bind(d.ghs, d.user_id),
-        led(DB, d.user_id, 'main', d.ghs, d.ref, 'deposit'),
+        DB.prepare('UPDATE wallets SET bal=bal+? WHERE user_id=? AND type=? AND changes()=1').bind(d.ghs, d.user_id, d.kind === 'exchange' ? 'exchange' : 'main'),
+        led(DB, d.user_id, d.kind === 'exchange' ? 'exchange' : 'main', d.ghs, d.ref, d.kind === 'exchange' ? 'exchange_credit' : 'deposit'),
         DB.prepare("INSERT OR IGNORE INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,'deposit','Wallet Deposit',?,'success','main',?,?)").bind(d.ref, d.user_id, d.ghs, d.flw_ref, now()),
+        DB.prepare("UPDATE txns SET status='success' WHERE id=?").bind(d.ref),
       ]);
-      if (res[0].meta.changes === 1) { await notify(DB, d.user_id, 'Deposit received: GH₵ ' + (d.ghs / 100).toFixed(2) + ' added to your Main Wallet.'); await auditLog(DB, 'deposit-credit', d.ref, note); await evalReferral(env, d.user_id).catch(() => { }); }
+      if (res[0].meta.changes === 1) { await notify(DB, d.user_id, d.kind === 'exchange' ? 'Exchange Wallet credited: GH₵ ' + (d.ghs / 100).toFixed(2) : 'Deposit received: GH₵ ' + (d.ghs / 100).toFixed(2) + ' added to your Main Wallet.'); await auditLog(DB, 'deposit-credit', d.ref, note); await evalReferral(env, d.user_id).catch(() => { }); }
       return J({ ok: 1 });
     }
+    // ---- Exchange management (Admin never sets rates: they come from Flutterwave) ----
+    if (p === '/api/admin/exchange-settings') {
+      if (req.method === 'POST') {
+        const cur = {}; for (const [k, v] of Object.entries(b.currencies || {})) if (/^[A-Z]{3}$/.test(k)) cur[k] = { enabled: !!v.enabled, min: Math.max(0, +v.min || 0), max: Math.max(0, +v.max || 0) };
+        const f = b.fee || {}, per = {}; for (const [k, v] of Object.entries(f.per || {})) if (/^[A-Z]{3}$/.test(k) && v && v.value !== '' && v.value != null) per[k] = { type: v.type === 'fixed' ? 'fixed' : 'percent', value: Math.max(0, +v.value || 0) };
+        const fee = { enabled: !!f.enabled, type: f.type === 'fixed' ? 'fixed' : 'percent', value: Math.max(0, +f.value || 0), per };
+        if ((fee.type === 'percent' && fee.value > 50) || Object.values(per).some(x => x.type === 'percent' && x.value > 50)) return err('Percentage fee is too high');
+        await DB.prepare("INSERT INTO settings(k,v) VALUES('exchange',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(JSON.stringify({ enabled: !!b.enabled, currencies: cur, fee })).run();
+        await auditLog(DB, 'exchange-settings', 'exchange', JSON.stringify({ enabled: !!b.enabled, currencies: Object.keys(cur).filter(k => cur[k].enabled), fee })); return J({ ok: 1 });
+      }
+      return J(await exSettings(DB));
+    }
+    if (p === '/api/admin/exchange-check') { // which currencies Flutterwave can give a GHS rate for, right now
+      if (!env.FLW_SECRET) return err('Save the Flutterwave secret key first (Integrations)');
+      return J(await Promise.all(['USD', 'GBP', 'EUR', 'CAD', 'AUD', 'CHF', 'AED', 'ZAR', 'NGN', 'KES', 'UGX', 'TZS', 'RWF', 'XOF', 'XAF'].map(async c => { try { return { code: c, available: true, rate: await fxRate(env, c) }; } catch { return { code: c, available: false }; } })));
+    }
+    if (p === '/api/admin/exchange-txns') return J((await DB.prepare("SELECT d.ref,d.status,d.cur,d.pay,d.ghs,d.note,d.created,u.name,u.phone,q.rate,q.amt,q.fee_amt,q.total FROM deposits d JOIN users u ON u.id=d.user_id LEFT JOIN quotes q ON q.id=d.quote_id WHERE d.kind='exchange' ORDER BY d.created DESC LIMIT 100").all()).results);
     // ---- Fees and financial settings ----
     if (p === '/api/admin/fees') {
       if (req.method === 'POST') {
@@ -1077,7 +1151,7 @@ async function route(req, env, u) {
       return J({ ok: 1 });
     }
     if (p === '/api/admin/settings') { // {rates:{USD:..},fee_pct,wd_fee_pct}
-      for (const k of ['rates', 'fee_pct', 'wd_fee_pct']) if (b[k] !== undefined) await DB.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k, JSON.stringify(b[k])).run();
+      for (const k of ['fee_pct', 'wd_fee_pct']) if (b[k] !== undefined) await DB.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k, JSON.stringify(b[k])).run();
       return J({ ok: 1 });
     }
     if (p === '/api/admin/user') { // {phone,status?,password?,pin?} also unlocks
@@ -1155,7 +1229,7 @@ async function route(req, env, u) {
     if (dup) return J({ ok: 1, id: dup.id, dup: true });
     let to = user;
     if (!self) { to = await findUser(DB, b.q); if (!to || to.status !== 'active') return err('No ICEsub account found'); if (to.id === user.id) return err('You cannot send money to yourself'); }
-    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
+    const bad = await confirmAuth(env, user, b); if (bad) return err(bad);
     if (!await limit(DB, 'xf:' + user.id, 30, 3600000)) return err('Too many transfers. Please try again later.', 429);
     const id = rid('X'), tw = self ? 'main' : wl;
     let res;
@@ -1221,7 +1295,7 @@ async function route(req, env, u) {
     const bank = await DB.prepare('SELECT * FROM bank_accounts WHERE id=? AND user_id=? AND deleted=0').bind(String(b.bank_id || ''), user.id).first();
     if (!bank) return err('Choose a bank account');
     if (!bank.verified && !JSON.parse(await setting(DB, 'allow_unverified_bank', 'false'))) return err('This bank account is not verified yet. Please contact support.');
-    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
+    const bad = await confirmAuth(env, user, b); if (bad) return err(bad);
     const rule = await feeRule(DB), fee = calcFee(rule, amt), id = rid('W');
     if (!await debit(DB, user.id, 'exchange', amt, id, 'withdrawal_reserved')) return err('Not enough in Exchange Wallet');
     await DB.batch([
@@ -1271,7 +1345,10 @@ async function route(req, env, u) {
     await secEvent(DB, user.id, 'password_changed'); await notify(DB, user.id, 'Your password was changed. If this was not you, contact support now.');
     return J({ ok: 1, token: await sign(user.id, env) });
   }
-  if (p === '/api/security/overview') return J({ signed_in_at: +exp - 2592e6, pin_set: !!user.pin, pin_locked: user.pin_fails >= 5, pw_locked: user.pw_fails >= 5, devices: (await DB.prepare('SELECT COUNT(*) n FROM devices WHERE user_id=? AND revoked=0').bind(user.id).first()).n });
+  if (p === '/api/security/overview') {
+    const last = await DB.prepare('SELECT method,device,created FROM login_events WHERE user_id=? AND ok=1 ORDER BY id DESC LIMIT 1').bind(user.id).first();
+    return J({ signed_in_at: +exp - 2592e6, last_login: last || null, pin_set: !!user.pin, pin_locked: user.pin_fails >= 5, pw_paused_until: (user.pw_locked_until || 0) > now() ? user.pw_locked_until : 0, devices: (await DB.prepare('SELECT COUNT(*) n FROM devices WHERE user_id=? AND revoked=0').bind(user.id).first()).n });
+  }
   if (p === '/api/security/activity') return J((await DB.prepare('SELECT kind,detail,created FROM security_events WHERE user_id=? ORDER BY id DESC LIMIT 50').bind(user.id).all()).results);
   if (p === '/api/security/devices') { const cur = req.headers.get('x-device-id') || ''; return J((await DB.prepare('SELECT id,name,type,created,last_active FROM devices WHERE user_id=? AND revoked=0 ORDER BY last_active DESC').bind(user.id).all()).results.map(d => ({ ...d, current: d.id === cur }))); }
   if (p === '/api/security/device-remove') {
@@ -1301,6 +1378,53 @@ async function route(req, env, u) {
   }
   if (p === '/api/docs') return J({ terms: await setting(DB, 'doc_terms', ''), privacy: await setting(DB, 'doc_privacy', '') });
 
+  // ---- Fingerprint confirmation for one transaction (the PIN always works too) ----
+  if (p === '/api/bio/confirm') {
+    const c = await DB.prepare('SELECT * FROM creds WHERE id=? AND user_id=?').bind(b.id || '', user.id).first();
+    if (!c) return err('Fingerprint is not set up on this phone', 404);
+    try {
+      if (!await clientOk(DB, u, b.clientDataJSON, 'webauthn.get', user.id)) return err('Fingerprint check expired. Try again.', 401);
+      const ad = u8(b.authData), rp = new Uint8Array(await sha(E.encode(u.hostname)));
+      if (!rp.every((v, i) => v === ad[i]) || !(ad[32] & 1) || !(ad[32] & 4)) return err('Fingerprint check failed', 401);
+      const data = new Uint8Array([...ad, ...new Uint8Array(await sha(u8(b.clientDataJSON)))]);
+      const k = await crypto.subtle.importKey('spki', u8(c.pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, derToRaw(u8(b.sig)), data)) return err('Fingerprint check failed', 401);
+    } catch { return err('Fingerprint check failed', 401); }
+    const t = crypto.randomUUID().replace(/-/g, '');
+    await DB.prepare('INSERT INTO bio_tokens(t,user_id,exp,used) VALUES(?,?,?,0)').bind(t, user.id, now() + 120000).run();
+    return J({ bt: t });
+  }
+  if (p === '/api/settings/notifications') { // which notifications this customer wants (security alerts are always sent)
+    const cats = ['transactions', 'wallet', 'transfers', 'referral', 'support'];
+    if (req.method === 'POST') { const o = {}; for (const c of cats) o[c] = b[c] !== false; await DB.prepare('UPDATE users SET notif_prefs=? WHERE id=?').bind(JSON.stringify(o), user.id).run(); return J({ ok: 1 }); }
+    let o = {}; try { o = JSON.parse(user.notif_prefs || '{}'); } catch { }
+    return J(Object.fromEntries(cats.map(c => [c, o[c] !== false])));
+  }
+  // ---- Exchange: Flutterwave rate, Admin fee, locked quote, PIN or fingerprint, verified credit ----
+  if (p === '/api/exchange/rates') {
+    const S = await exSettings(DB);
+    return J({ enabled: S.enabled, currencies: Object.entries(S.currencies).filter(([, c]) => c.enabled).map(([code, c]) => ({ code, min: c.min || 0, max: c.max || 0 })), fee: S.fee });
+  }
+  if (p === '/api/exchange/quote') {
+    const S = await exSettings(DB), c = S.currencies[b.currency], a = r2(+b.amount);
+    if (!S.enabled || !c || !c.enabled) return err('This currency is not available');
+    if (!(a > 0) || (c.min > 0 && a < c.min) || (c.max > 0 && a > c.max)) return err('Enter an amount from ' + (c.min || 0.01) + (c.max > 0 ? ' to ' + c.max : '') + ' ' + b.currency);
+    let rate; try { rate = await fxRate(env, b.currency); } catch (e) { return err(e.message === 'nokey' ? 'Exchange is not active yet.' : 'The exchange rate is not available right now. Please try again in a moment.'); }
+    const fee = r2(exFee(S, b.currency, a)), total = r2(a + fee), ghs = Math.floor(a * rate * 100), rule = S.fee.per[b.currency] || S.fee, id = rid('Q'), exp = now() + 6e5;
+    await DB.prepare('INSERT INTO quotes(id,user_id,cur,amt,rate,fee,ghs,exp,fee_amt,total,fee_rule) VALUES(?,?,?,?,?,0,?,?,?,?,?)').bind(id, user.id, b.currency, String(a), rate, ghs, exp, String(fee), String(total), JSON.stringify({ enabled: S.fee.enabled, type: rule.type, value: rule.value })).run();
+    return J({ id, currency: b.currency, amount: a, rate, fee, total, ghs, exp });
+  }
+  if (p === '/api/exchange/pay') {
+    const q = await DB.prepare('SELECT * FROM quotes WHERE id=? AND user_id=?').bind(String(b.quote || ''), user.id).first();
+    if (!q || q.used) return err('Quote not found');
+    if (q.exp < now()) return err('Quote expired. Get a new quote.');
+    const bad = await confirmAuth(env, user, b); if (bad) return err(bad);
+    if ((await DB.prepare('UPDATE quotes SET used=1 WHERE id=? AND used IS NOT 1').bind(q.id).run()).meta.changes !== 1) return err('Quote already used');
+    const ref = rid('X');
+    let link; try { link = await flwInit(env, user, ref, +q.total, q.cur); } catch { await DB.prepare('UPDATE quotes SET used=0 WHERE id=?').bind(q.id).run(); return err('Payments are not active yet'); }
+    await DB.batch([DB.prepare("INSERT INTO deposits(ref,user_id,kind,ghs,cur,pay,status,created,quote_id) VALUES(?,?,'exchange',?,?,?,'pending',?,?)").bind(ref, user.id, q.ghs, q.cur, q.total, now(), q.id), DB.prepare("INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,'exchange','Exchange Payment',?,'pending','exchange',NULL,?)").bind(ref, user.id, q.ghs, now())]);
+    return J({ link });
+  }
   // ---- Profile: picture and Log Out (a customer can only ever touch their own record) ----
   if (p === '/api/profile/avatar') {
     if (req.method === 'POST') {
@@ -1328,7 +1452,7 @@ async function route(req, env, u) {
     return J({ name: user.name, phone: user.phone, email: user.email, username: user.username, ref_code: user.ref_code, bio, status: user.status, avatar: (await DB.prepare('SELECT updated FROM avatars WHERE user_id=?').bind(user.id).first())?.updated || null, main: bal('main'), exchange: bal('exchange'), chat_unread: await chatUnread(DB, user.id) });
   }
   if (p === '/api/bio/begin') {
-    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
+    const bad = await confirmAuth(env, user, b); if (bad) return err(bad);
     return J({ challenge: await newChal(DB, user.id), uid: user.id });
   }
   if (p === '/api/bio/enable') {
@@ -1337,7 +1461,7 @@ async function route(req, env, u) {
     return J({ ok: 1 });
   }
   if (p === '/api/bio/disable') {
-    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
+    const bad = await confirmAuth(env, user, b); if (bad) return err(bad);
     await (b.id ? DB.prepare('DELETE FROM creds WHERE id=? AND user_id=?').bind(b.id, user.id) : DB.prepare('DELETE FROM creds WHERE user_id=?').bind(user.id)).run();
     return J({ ok: 1 });
   }
@@ -1393,7 +1517,10 @@ async function route(req, env, u) {
   }
   if (p === '/api/history/item') {
     const r = await DB.prepare(HSQL + ' AND l.id=?').bind(user.id, +u.searchParams.get('id') || 0).first();
-    return r ? J(hrow(r)) : err('Record not found', 404);
+    if (!r) return err('Record not found', 404);
+    const row = hrow(r);
+    if (r.kind === 'exchange_credit') row.ex = (await DB.prepare('SELECT q.cur currency,q.amt amount,q.rate,q.fee_amt fee,q.total,q.ghs FROM deposits d JOIN quotes q ON q.id=d.quote_id WHERE d.ref=?').bind(r.ref).first()) || null;
+    return J(row);
   }
   if (p === '/api/notes') return J((await DB.prepare('SELECT * FROM notes WHERE user_id=? ORDER BY id DESC LIMIT 50').bind(user.id).all()).results);
   if (p === '/api/services') return J(Object.entries(SERVICES).map(([id, s]) => ({ id, name: s.name, icon: s.icon, enabled: !!s.enabled, fields: s.fields })));
@@ -1428,32 +1555,12 @@ async function route(req, env, u) {
     return J({ status: await settle(env, u.searchParams.get('ref')) });
   }
 
-  if (p === '/api/exchange/rates') return J({ rates: JSON.parse(await setting(DB, 'rates', '{}')), fee: +await setting(DB, 'fee_pct', 3) });
-  if (p === '/api/exchange/quote') {
-    const rate = JSON.parse(await setting(DB, 'rates', '{}'))[b.currency], a = +b.amount, pct = +await setting(DB, 'fee_pct', 3);
-    if (!rate || !(a > 0)) return err('This currency is not available');
-    const gross = Math.floor(a * rate * 100), fee = Math.ceil(gross * pct / 100), q = { id: rid('Q'), exp: now() + 6e5 };
-    await DB.prepare('INSERT INTO quotes(id,user_id,cur,amt,rate,fee,ghs,exp) VALUES(?,?,?,?,?,?,?,?)').bind(q.id, user.id, b.currency, String(a), rate, fee, gross - fee, q.exp).run();
-    return J({ ...q, rate, fee, ghs: gross - fee });
-  }
-  if (p === '/api/exchange/pay') {
-    const q = await DB.prepare('SELECT * FROM quotes WHERE id=? AND user_id=?').bind(b.quote, user.id).first();
-    if (!q || q.used) return err('Quote not found');
-    if (q.exp < now()) return err('Quote expired. Get a new quote.');
-    if ((await DB.prepare('UPDATE quotes SET used=1 WHERE id=? AND used=0').bind(q.id).run()).meta.changes !== 1) return err('Quote already used');
-    const ref = rid('X');
-    let link; try { link = await flwInit(env, user, ref, +q.amt, q.cur); } catch { return err('Payments are not active yet'); }
-    await DB.batch([DB.prepare('INSERT INTO deposits(ref,user_id,kind,ghs,cur,pay,status,created) VALUES(?,?,?,?,?,?,?,?)').bind(ref, user.id, 'exchange', q.ghs, q.cur, q.amt, 'pending', now()), DB.prepare('INSERT INTO txns(id,user_id,kind,title,amount,status,wallet,pref,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(ref, user.id, 'exchange', 'Exchange Payment', q.ghs, 'pending', 'exchange', null, now())]);
-    return J({ link });
-  }
-
-
   if (p === '/api/buy') {
     const sv = SERVICES[b.service];
     if (!sv?.enabled) return err('This service is not available yet');
     const amt = await price(env, b.service, b);
     if (!(amt > 0)) return err('Invalid amount');
-    const bad = await checkPin(env, user, b.pin); if (bad) return err(bad);
+    const bad = await confirmAuth(env, user, b); if (bad) return err(bad);
     const id = rid('T'), fields = {};
     for (const f of sv.fields) if (f.k !== 'amount' && b[f.k] !== undefined) fields[f.k] = String(b[f.k]).slice(0, 200); // only the service's own fields, never the PIN
     const meta = { fields, provider: b.network || b.provider || null }, rcpt = Object.values(fields).join(' ');
