@@ -860,13 +860,20 @@ return { SUPPORT_SCHEMA, seedFaq, customerSupport, agentApi, chatUnread, readImg
 
 const H = { J, err, now, rid, pbk, mac, rnd, notify, setting, isAdmin }; // shared with the support code above
 
+const VERSION = { v: '2.1', built: '2026-12-24' };
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    if (u.pathname === '/version') { // open this in the browser to see which version is really live and which setup items are missing (no secrets are shown)
+      let database = 'missing', schema = 'unknown';
+      if (env.DB) { try { await env.DB.prepare('SELECT 1 a').first(); database = 'connected'; schema = (await env.DB.prepare("SELECT name FROM sqlite_master WHERE name='transfers'").first()) ? 'up to date' : 'will update on the first app use'; } catch (e) { database = 'error: ' + String(e.message || e).slice(0, 120); } }
+      return new Response(JSON.stringify({ app: 'ICEsub', version: VERSION.v, built: VERSION.built, features: ['card', 'referral', 'static-account', 'exchange-flutterwave', 'login-pause', 'fingerprint-confirm', 'roles'], setup: { database, schema, SECRET: !!env.SECRET, ADMIN_KEY: !!env.ADMIN_KEY, ADMIN_EMAIL: !!String(env.ADMIN_EMAIL || '').trim() } }, null, 2), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (!u.pathname.startsWith('/api/')) { // index.html holds the customer app AND the support dashboard (/admin)
       const adm = u.pathname.replace(/\/+$/, '') === '/admin';
-      return new Response(adm ? ADMIN : APP, { headers: { 'content-type': 'text/html;charset=utf-8', ...(adm ? { 'cache-control': 'no-store', 'x-frame-options': 'DENY' } : {}) } });
+      return new Response(adm ? ADMIN : APP, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': adm ? 'no-store' : 'no-cache', ...(adm ? { 'x-frame-options': 'DENY' } : {}) } });
     }
+    if (!env.DB || !env.SECRET) return err('Setup needed: ' + (!env.DB ? 'the DB database binding is missing' : 'the SECRET variable is missing') + '. Add it in Cloudflare (Settings, Variables and Secrets) and deploy again.', 503);
     if (!ready) {
       await env.DB.batch([...SCHEMA, ...SUPPORT_SCHEMA].map(s => env.DB.prepare(s)));
       for (const c of ['email TEXT', 'username TEXT', 'ref_code TEXT', 'referred_by INT']) await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + c).run().catch(() => {}); // for databases made before these columns
