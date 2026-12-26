@@ -212,6 +212,7 @@ nav button{position:relative}.nb{position:absolute;top:2px;right:calc(50% - 24px
 html.rm *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 html.dark{filter:invert(1) hue-rotate(180deg);background:#fff}html.dark img,html.dark video,html.dark canvas{filter:invert(1) hue-rotate(180deg)}
 .seg{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+.vtxt{text-align:center;font-size:12px;opacity:.5;margin:14px 0}
 </style></head><body><div id="app"></div>
 <script>
 const $=id=>document.getElementById(id), app=$('app');
@@ -688,7 +689,7 @@ function profilePage(){const m=S.me,ok=m.status=='active';
  <div class="pro"><button class="avb" onclick="avSheet()" aria-label="Change profile picture"><span class="av" id="avi">${avInner()}</span><i class="cmb">${IC.cam}</i></button><div class="pin"><div class="pnm"><h2>${esc(m.name)}</h2><button class="pen" onclick="nav({n:'pi'})" aria-label="Edit profile">${IC.pencil}</button></div>${m.username?`<div class="pun">@${esc(m.username)}</div>`:''}<span class="acc ${ok?'':'bad'}">${IC[ok?'check':'x']}${stLbl(m.status)}</span></div></div>
  ${hideBtn()}<div class="pw">${walCard('main')}${walCard('exchange')}</div>
  <div class="pm">${PM2.map(([k,i,t,s])=>`<button class="pr" onclick="pmGo('${k}')"><div class="pi">${IC[i]}</div><div class="ptx"><b>${t}</b><small>${s}</small></div>${IC.chev}</button>`).join('')}</div>
- <button class="lo" onclick="logoutSheet()">${IC.logout}Log Out</button>`}
+ <button class="lo" onclick="logoutSheet()">${IC.logout}Log Out</button><div class="vtxt">ICEsub version 2.1</div>`}
 const pmGo=k=>k=='hs'?go('help'):nav({n:k});
 const soon=(i,t)=>`<div class="card"><div class="empty soonp"><div class="pi big">${IC[i]}</div><b>${t}</b>This section is being prepared and will be available soon.</div></div>`;
 // every menu item has its own destination page, ready to be expanded later
@@ -882,7 +883,7 @@ async function npSet(k,v){await api('/api/settings/notifications',{...S.np,[k]:v
 PG.set=()=>{const p=prefs(),lg=lang(),opt=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button class="${p[k]==v?'on':''}" onclick="setPref('${k}',${JSON.stringify(v)})">${t}</button>`).join('')}</div>`;
  shell('Settings','Saved on this phone',`<div class="card"><h3>Appearance & Theme</h3>${opt('theme',[['light','Light'],['dark','Dark'],['system','System']])}</div><div class="card"><h3>Display & Accessibility</h3><label>Text size</label>${opt('text',[['small','Small'],['normal','Normal'],['large','Large']])}<label>Reduce motion</label>${opt('motion',[[false,'Off'],[true,'On']])}</div>
  <div class="card"><h3>Language</h3><div class="seg">${Object.entries(LANGS).map(([k,v])=>`<button class="${lg==k?'on':''}" onclick="setLang('${k}')">${v}</button>`).join('')}</div><div class="sub" style="margin-top:6px">Menus, Home, Profile and Settings are translated. More screens will follow.</div></div><div class="card"><h3>Notification Preferences</h3><div id="np"><div class="sk"></div></div></div>
- <div class="card"><h3>App Information</h3>${kv('App','ICEsub')}${kv('Version','1.0')}${kv('Currency','Ghana Cedi (GH₵)')}</div><div class="card"><h3>Data & Storage</h3><div id="stg" class="sub">Checking...</div><button class="btn gh" style="margin-top:8px" onclick="clearCache()">Clear temporary data</button></div>`);
+ <div class="card"><h3>App Information</h3>${kv('App','ICEsub')}${kv('Version','2.1')}${kv('Currency','Ghana Cedi (GH₵)')}</div><div class="card"><h3>Data & Storage</h3><div id="stg" class="sub">Checking...</div><button class="btn gh" style="margin-top:8px" onclick="clearCache()">Clear temporary data</button></div>`);
  npLoad();if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{if($('stg'))$('stg').textContent='This app is using about '+((e.usage||0)/1048576).toFixed(1)+' MB on this phone.'}).catch(()=>{});else if($('stg'))$('stg').textContent='Storage details are not available on this browser.'};
 // ---------- money flows ----------
 const pinField='<label>Transaction PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">';
