@@ -35,6 +35,40 @@ SMART • FAST • RELIABLE. Ghana digital services and payments on Cloudflare W
 - A service purchase and its ledger rows share the same ID, so both sections link to each other. Old databases are upgraded automatically on the first request.
 - Providers may return `token` from `run()` (electricity token, exam PIN). It is saved with the transaction and shown only to its owner.
 
+## Deploying and keeping variables
+- After each deploy open `https://YOUR-WORKER-URL/version`. It shows the live version (2.1), the features in it and whether the database, `SECRET`, `ADMIN_KEY` and `ADMIN_EMAIL` are set (never their values). If the version is old, the new files are not what Cloudflare deployed.
+- Cloudflare treats `wrangler.toml` as the source of truth, so plain-text variables typed only in the dashboard are removed on every deploy. Fix: add `keep_vars = true` as a top-level line in `wrangler.toml`, and add `SECRET` and `ADMIN_KEY` in the dashboard with the type **Secret**. Keep `ADMIN_EMAIL` in `[vars]`.
+- Never change `SECRET` once customers use the app: saved Flutterwave keys and sign-ins depend on it.
+- If `SECRET` or the database is missing, the app now says what is missing instead of failing silently.
+
+## Exchange, login pause, fingerprint confirmation, roles, languages
+- Exchange: customers pick a currency Admin has enabled (Admin > Exchange), enter an amount and get a quote. The rate is read from Flutterwave (`/v3/transfers/rates`, GHS per 1 unit of the paying currency); Admin cannot type rates. The quote shows rate, Admin's fee (fixed or percentage, one default plus an optional own fee per currency), total payment, GHS received and a 10-minute expiry; it is locked once created. Paying needs the Transaction PIN (or fingerprint), then opens Flutterwave checkout. The webhook re-verifies the payment (status, currency, amount, reference) and credits the quoted GHS to the Exchange Wallet only. A different amount or currency is never credited: it waits in Admin > Exchange for a decision with a written reason.
+- Flutterwave's transfer rate is an estimate that Flutterwave updates a few times a day. Before opening Exchange, confirm with Flutterwave that your merchant account accepts each currency as payment and settles it in GHS.
+- Login: after 5 wrong passwords login pauses for 15 minutes (stored in the database; even the right password is refused during the pause). Login Security shows the real last login, its method (password or fingerprint) and device. Failed logins and pauses appear in Security Activity.
+- Fingerprint: with Fingerprint Login on, Security & Privacy offers "Confirm purchases with fingerprint". The phone signs a one-time challenge, the server checks the signature and accepts it once for a single transaction. The PIN always works. No fingerprint data is stored.
+- Admin roles: Super Admin (ADMIN_KEY), Finance Admin (finance pages only), Read-only Admin (finance pages, view only), Support Admin (support desk only, no financial pages or wallet balances) and Support agents. Create them in Admin > Agents.
+- Settings has English, Hausa and Yoruba (menus, Home, Profile and Settings are translated; the Hausa and Yoruba text should be checked by a native speaker) and notification preferences (security alerts are always sent).
+
+## Dashboards, transfers, bank withdrawals, referral and security
+- Every feature opens as its own full page with its own recent history and a "View all" page: Fund Wallet, Exchange, each service, Card (Data Card and Airtime Card, closed until a provider is connected), Withdraw, Wallet Management, Referral, Bank Account.
+- Home shows 9 service tiles (7 services, Card, Referral).
+- Internal transfers: Main to another user's Main Wallet and Exchange to another user's Exchange Wallet, free and instant, found by email, username or phone number. Exchange to My Main Wallet is also free and instant. A transfer needs the Transaction PIN, is done in one database transaction and cannot run twice (idempotency key).
+- Bank withdrawals come from the Exchange Wallet only, go to a saved and verified bank account, use the Admin withdrawal fee (fixed or percentage with minimum and maximum, set in Admin > Fees) and are paid manually from Admin > Finance. The fee that applied is saved on each request.
+- Referral: Admin > Referral sets the rules (registration, deposit or both, minimum deposit, one/several/first deposit, rewards, wallet, dates, limits). Rewards are paid once, only after verified deposits in the ledger. Referrer and referred customer on the same device are held for Admin review. CSV export included.
+- Security & Privacy: change PIN, change password (signs out other phones), registered devices (remove a phone and it is signed out), login security, security activity. Profile Information edits name, username, email and phone (current password needed for username, email and phone).
+- Settings (gear icon on Profile): theme (light, dark, system), text size, reduce motion, app information and storage. They are saved on the phone.
+- Terms & Privacy text is written by Admin in Admin > Documents.
+- Login and registration were not changed.
+
+## Keys, webhook and admin email (Admin panel > Integrations)
+- Open `/admin`, sign in as Super Admin with ADMIN_EMAIL and ADMIN_KEY. Integrations tab: paste the Flutterwave secret and public keys, generate the webhook secret hash, copy the webhook URL, add provider keys (they appear to provider code as `env.NAME`), and press Test connection.
+- Saved keys are encrypted in D1 with the `SECRET` variable and are never shown again. Do not change `SECRET`, or saved keys become unreadable and must be entered again. A value saved in the panel wins over a Cloudflare variable with the same name.
+- `ADMIN_EMAIL` is a plain variable. Add it under `[vars]` in wrangler.toml (`ADMIN_EMAIL = "you@example.com"`). When it is set, Super Admin sign-in needs that email plus ADMIN_KEY; when it is empty only ADMIN_KEY is needed. Repeated wrong attempts lock sign-in for ten minutes.
+- Webhook URL is always `https://YOUR-DOMAIN/api/flw/webhook`, built from the domain you are using. After a domain change open `/admin` on the new domain, copy the URL and paste it in Flutterwave (Settings, Webhooks). Redirects also follow the current domain, so `APP_URL` is no longer needed.
+- Fund Wallet / Deposit: each customer generates one static GHS virtual account (Flutterwave). The webhook is checked with the secret hash, every payment is re-verified with Flutterwave (status, GHS, reference, amount) and the verified amount is credited to the Main Wallet once. Anything unmatched or unverifiable is held in Admin > Finance > Deposits needing review; crediting needs a written reason and is ledgered and audited.
+- Withdrawals are manual: Admin > Finance. Mark as paid needs the bank transfer reference; Reject needs a reason and releases the funds.
+- Still open from the full specification: Exchange rates from Flutterwave (they are still set by Admin), fixed fees, Finance/Support/Read-only admin roles, customer bank accounts.
+
 ## Profile
 - The Profile tab shows the real name, username, account status and the two real wallet balances (Main and Exchange, in GH₵) from `/api/me`. Each wallet has View History, which opens that wallet's history. The eye button hides balances.
 - The six menu items each open their own page (Personal Information, Security & Privacy, Bank Account, Wallet Management, Terms & Privacy) except Help & Support, which opens the Support Center. Bank Account and Terms & Privacy are placeholders until their specifications arrive. The settings icon opens Security & Privacy.
