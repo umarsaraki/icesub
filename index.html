@@ -1,0 +1,1143 @@
+<!--ICESUB_APP-->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1a5c"><title>icesub</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--n:#0a1a5c;--p:#e6007e;--g:#f5b400;--bg:#f0f2fa;--ok:#12a150;--bad:#d92d20}
+body{background:var(--bg);color:var(--n);max-width:480px;margin:auto;min-height:100vh;padding-bottom:96px}
+button{cursor:pointer;border:0;font-weight:700;color:inherit;background:none}
+.logo{font-weight:900;font-size:34px;letter-spacing:-1.5px;line-height:1}.logo b{color:var(--p)}
+.tag{font-size:10px;font-weight:700;letter-spacing:.5px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 8px;background:linear-gradient(#fff,#f7e9f5)}
+.brand{display:flex;gap:10px;align-items:center}
+.bell{position:relative;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 4px 14px #0a1a5c22;font-size:20px}
+.bell i{position:absolute;top:-2px;right:-2px;background:var(--p);color:#fff;font:700 11px sans-serif;border-radius:9px;padding:2px 6px}
+.hero{background:linear-gradient(120deg,var(--n) 55%,#3b1b7a);color:#fff;padding:22px 18px 70px;border-top:4px solid var(--p);border-radius:0 0 34px 34px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-30px;width:190px;height:190px;border-radius:50%;background:radial-gradient(var(--p),transparent 70%);opacity:.5}
+.hero .gm{color:var(--g);font-weight:800;font-size:19px}.hero h1{font-size:30px;margin:4px 0}.hero p{font-size:13px;opacity:.85}
+.wal{margin:-52px 14px 0;background:linear-gradient(135deg,var(--n),#1d2f93 60%,#7a1a8c);color:#fff;border-radius:26px;padding:18px;box-shadow:0 14px 30px #0a1a5c44;position:relative;z-index:2;border:2px solid #ffffff33}
+.wal .t{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.wal .big{font-size:36px;font-weight:900;text-align:center;margin:6px 0 12px}
+.eye{width:38px;height:38px;border-radius:50%;background:#ffffff26;color:#fff;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{border-radius:16px;padding:10px 12px;font-size:13px;font-weight:600}.mini b{display:block;font-size:19px;margin-top:2px}
+.m1{background:#ffffff1f;border:1px solid #ffffff44}.m2{background:linear-gradient(135deg,#d6007a,#ff3d9a)}
+.btn{border-radius:30px;padding:13px;font-size:15px;width:100%}
+.b1{background:#fff;color:var(--n)}.b2{background:linear-gradient(135deg,#e6007e,#ff3d9a);color:#fff}
+.pri{background:linear-gradient(135deg,var(--n),#2a3fb0);color:#fff;margin-top:14px;box-shadow:0 8px 18px #0a1a5c44}
+.card{background:#fff;border-radius:22px;margin:14px;padding:14px;box-shadow:0 6px 22px #0a1a5c14}
+.card h3{font-size:19px;display:flex;justify-content:space-between;align-items:center}.card h3 a{font-size:13px;color:var(--p);font-weight:700}
+.sub{font-size:12px;opacity:.7;margin-bottom:8px}
+.grid{display:grid;gap:10px;margin-top:12px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+.tile{background:#fff;border-radius:16px;padding:10px 2px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 3px 12px #0a1a5c18;border:1px solid #eef0fa;position:relative}
+.tile span{display:block;font-size:28px;margin-bottom:4px}.tile.off{opacity:.55}
+.tile em{position:absolute;top:5px;right:5px;font-style:normal;font-size:9px;background:var(--g);color:#000;border-radius:6px;padding:1px 5px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid #eef0fa}.row:last-child{border:0}
+.row .ic{width:42px;height:42px;border-radius:50%;background:#eef1ff;display:grid;place-items:center;font-size:20px}
+.row .m{flex:1;min-width:0}.row .m b{display:block;font-size:15px}.row small{opacity:.65;font-size:11px}
+.amt{text-align:right;font-weight:800}.st{display:inline-block;font-size:11px;border-radius:8px;padding:2px 9px;margin-top:3px;font-weight:700}
+.success{background:#d8f5e3;color:var(--ok)}.pending,.processing{background:#fff1cc;color:#9a6700}.failed{background:#fde0de;color:var(--bad)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;box-shadow:0 -6px 24px #0a1a5c22;z-index:5}
+nav button{padding:8px 0;border-radius:22px;font-size:12px}nav button span{display:block;font-size:22px}nav .on{background:#fde4f1;color:var(--p)}
+.auth{padding:30px 22px}.auth .logo{font-size:46px;text-align:center}.auth .tag{text-align:center;margin:4px 0 24px}
+label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1.5px solid #d9def2;font-size:16px;background:#fff;color:var(--n)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--p);border-color:transparent}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#e3e7f7;border-radius:30px;padding:4px;margin-bottom:6px}.seg button{padding:10px;border-radius:26px}.seg .on{background:var(--n);color:#fff}
+.sheet{position:fixed;inset:0;background:#0a1a5c88;z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 18px 28px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}@media(prefers-reduced-motion:reduce){.sheet>div{animation:none}}
+.sheet h2{font-size:21px;margin-bottom:4px;display:flex;justify-content:space-between}.sheet h2 button{font-size:22px}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:12px 18px;border-radius:14px;z-index:20;font-weight:600;max-width:90%;text-align:center}
+.chips{display:flex;gap:8px;overflow:auto;padding:0 14px}.chips button{padding:8px 14px;border-radius:20px;background:#fff;font-size:13px;white-space:nowrap}.chips .on{background:var(--p);color:#fff}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eef0fa;font-size:14px}.kv b{max-width:60%;text-align:right;word-break:break-all}
+.empty{text-align:center;padding:26px 10px;opacity:.7;font-size:14px}.err{color:var(--bad);font-size:13px;margin-top:10px;font-weight:600;min-height:16px}
+h2.pg{padding:20px 18px 10px;font-size:24px}
+
+body:has(.ap){padding-bottom:0}
+.ap{min-height:100vh;padding:0 18px 120px;background:linear-gradient(#d8e8ff,#f4f7ff 36%,#fff);position:relative;overflow:hidden;text-align:center}
+.ap .lg{padding-top:34px;display:flex;justify-content:center}.ap .lg .logo{font-size:54px}
+.ap h1{font-size:30px;margin-top:26px}.ap p.s{font-size:16px;font-weight:600;margin:2px 0 16px}
+.ap .box{background:#fff;border-radius:26px;padding:16px;box-shadow:0 10px 30px #0a1a5c1f;text-align:left;position:relative}
+.f{display:flex;align-items:center;gap:12px;border:1.5px solid #d9def2;border-radius:16px;padding:9px 14px;margin-bottom:10px;background:#fcfdff}
+.f:focus-within{border-color:var(--p);box-shadow:0 0 0 3px #e6007e22}
+.f>i{color:var(--n);display:grid;width:26px}.f>div{flex:1;min-width:0}.f label{margin:0;font-size:13px;font-weight:600}
+.f input{border:0;padding:3px 0;font-size:16px;background:none;border-radius:0}.f input:focus{outline:none}
+.ey{color:var(--n);display:grid}
+.fg{display:block;font-weight:700;font-size:14px;margin:4px 2px 12px;cursor:pointer}
+.fp{width:100%;height:60px;border-radius:16px;background:#fde0ef;color:var(--p);display:grid;place-items:center;margin-bottom:12px}.fp svg{width:42px;height:42px}
+.go{position:relative;font-size:19px;margin-top:4px}.go b{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:#fff;color:var(--n);display:grid;place-items:center}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font-weight:700;font-size:14px}.or:before,.or:after{content:"";flex:1;height:1px;background:#c9d0ee}
+.sw{font-size:15px;font-weight:600}.sw a{color:var(--p);font-weight:800;text-decoration:none;font-size:18px}
+.wv{position:absolute;left:0;right:0;bottom:0;width:100%;height:90px;pointer-events:none}
+.chip2{background:var(--n);color:#fff;border-radius:14px;padding:6px 14px;font-size:13px}
+
+/* ---- icons, Transaction and History pages ---- */
+[hidden]{display:none!important}
+.i{width:22px;height:22px;flex:none;display:inline-block;vertical-align:middle}
+button .i,.tc .i{pointer-events:none}
+.bell,.eye{display:grid;place-items:center}.bell .i{width:22px;height:22px}
+.sheet h2 .x{display:grid;place-items:center}.sheet h2 .x .i{width:24px;height:24px}
+.tile span{display:grid;place-items:center}.tile span .i{width:28px;height:28px}
+.wal .lb{display:flex;align-items:center;gap:8px}.bi{display:flex;align-items:center;justify-content:center;gap:8px}
+nav button .i{width:24px;height:24px;display:block;margin:0 auto 2px}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:10px;padding:3px 10px;margin-top:5px}.st .i{width:14px;height:14px}
+.rev{background:#eceef6;color:#5a6286}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 16px 6px}
+.ph .pic{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--n),#2a3fb0);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px #0a1a5c44}.ph .pic .i{width:28px;height:28px}
+.pt{flex:1;min-width:0}.pt h1,.dh h1{font-size:23px;line-height:1.1}.pt p,.dh p{font-size:13px;opacity:.7;margin-top:3px}
+.rb{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--n);box-shadow:0 4px 14px #0a1a5c22;display:grid;place-items:center;position:relative;flex:none}
+.rb .dot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--p)}
+.dh{display:flex;align-items:center;gap:12px;padding:12px 16px 4px}
+.sb{padding:6px 16px}.sb input{border-radius:24px;padding:12px 18px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 8px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}
+.cats button{display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:24px;background:#fff;box-shadow:0 3px 10px #0a1a5c14;font-size:14px;white-space:nowrap;flex:none}
+.cats .on{background:var(--n);color:#fff;box-shadow:inset 0 -3px 0 var(--p)}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 14px 4px}
+.sum>div{border-radius:16px;padding:10px 2px 8px;text-align:center;border:1px solid;border-bottom-width:4px;font-size:12px}
+.sum .i{width:24px;height:24px;display:block;margin:0 auto 3px}.sum b{display:block;font-size:12.5px}.sum strong{display:block;font-size:26px;line-height:1.15}
+.s1{background:#e8efff;border-color:#bcd0ff;border-bottom-color:#1d3fe0}
+.s2{background:#e3f8ec;border-color:#b6e8cb;border-bottom-color:var(--ok);color:#0b6b37}
+.s3{background:#fff3de;border-color:#fcd9a0;border-bottom-color:#f08a00;color:#8a4b00}
+.s4{background:#fde6f0;border-color:#f8b5d2;border-bottom-color:var(--p);color:#a8004f}
+.tc{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:8px 14px;padding:12px;background:#fff;border-radius:18px;box-shadow:0 3px 12px #0a1a5c14;text-align:left;color:var(--n)}
+.card .tc{width:100%;margin:6px 0;box-shadow:none;border:1px solid #eef0fa;padding:10px}
+.tic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none}.tic .i{width:26px;height:26px}
+.tm{flex:1;min-width:0}.tm b{display:block;font-size:16.5px}.tm small{display:block;font-size:12px;opacity:.65;margin-top:1px;word-break:break-all}
+.ta{text-align:right;flex:none;max-width:42%}.ta b{display:block;font-size:15.5px;white-space:nowrap}
+.tc>.i{width:20px;height:20px;opacity:.6}
+.tic.in{background:#d8f5e3;color:var(--ok)}.tic.out{background:#fde8e6;color:var(--bad)}.tic.hold{background:#fff1cc;color:#9a6700}
+.ta b.in{color:var(--ok)}.ta b.out{color:var(--bad)}.dirl{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
+.more{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 28px);margin:12px 14px;padding:15px;border-radius:30px;background:linear-gradient(135deg,var(--n),#2a3fb0);color:#fff;font-size:16px;box-shadow:0 8px 18px #0a1a5c33}
+.more:disabled{opacity:.7}
+.sk{height:78px;margin:8px 14px;border-radius:18px;background:linear-gradient(90deg,#e7eaf6,#f4f6fd,#e7eaf6);background-size:200% 100%;animation:sh 1.2s linear infinite}.sk.big{height:240px}
+@keyframes sh{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.dc{text-align:center}.dc .tic{margin:0 auto 8px;width:64px;height:64px}.dc h2{font-size:18px}.amt2{font-size:32px;font-weight:900;margin:4px 0 6px}.amt2.in{color:var(--ok)}.amt2.out{color:var(--bad)}
+.acts{padding:4px 14px}.acts .btn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+.gh{background:#fff;color:var(--n);border:1.5px solid #d9def2}
+.tok{font:700 20px ui-monospace,Menlo,monospace;letter-spacing:1px;background:#f0f2fa;border-radius:12px;padding:12px;text-align:center;word-break:break-all;margin-top:8px}
+.hseg{margin:8px 14px 0}.hseg button{font-size:13px;line-height:1.2}
+.hs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 14px 2px}
+.hs>div{background:#fff;border-radius:16px;padding:10px 8px;box-shadow:0 3px 12px #0a1a5c14;font-size:11.5px;font-weight:600}
+.hs strong{display:block;font-size:14.5px;margin-top:4px}.hs .in strong{color:var(--ok)}.hs .out strong{color:var(--bad)}
+.dr{padding:4px 14px 0}.dr button{display:flex;align-items:center;gap:8px;background:#fff;border-radius:20px;padding:9px 14px;font-size:13px;box-shadow:0 3px 10px #0a1a5c14}.dr .i{width:18px;height:18px}
+.rev{background:#eceef6;color:#5a6286}
+
+/* ---- Support Center and live chat ---- */
+nav button{position:relative}.nb{position:absolute;top:2px;right:calc(50% - 24px);min-width:18px;height:18px;border-radius:9px;background:var(--p);color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center;padding:0 4px}
+.ub{background:var(--p);color:#fff;border-radius:11px;min-width:22px;height:22px;font:700 12px/22px system-ui;font-style:normal;text-align:center;padding:0 6px;display:inline-block}
+.sh{display:flex;align-items:center;gap:8px;padding:6px 18px 4px}.shl{flex:1}.shl h1{font-size:28px;line-height:1.1}.shl p{opacity:.7;margin-top:4px}
+.sbub{display:inline-block;background:#fff;border-radius:18px;padding:10px 16px;margin-top:12px;font-weight:800;box-shadow:0 4px 14px #0a1a5c1f}
+.shi{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,var(--n),#2a3fb0 60%,var(--p));color:#fff;display:grid;place-items:center;box-shadow:0 12px 28px #0a1a5c44;flex:none}.shi .i{width:62px;height:62px}
+.slc{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 28px);margin:14px 14px 8px;padding:18px 20px;border-radius:34px;background:linear-gradient(135deg,var(--p),#ff4fa3);color:#fff;font-size:20px;font-weight:800;box-shadow:0 10px 24px #e6007e55}
+.slc span{display:flex;align-items:center;gap:12px}.slc .i{width:28px;height:28px}
+.avl{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;padding:6px 14px 10px;text-align:center}.avl i{width:12px;height:12px;border-radius:50%;background:#9aa3c7;flex:none}.avl.on i{background:var(--ok)}.avl.aw i{background:#f08a00}.avl small{width:100%;opacity:.7;font-size:12.5px}
+.avl.on b{color:#0b6b37}.avl.aw b{color:#8a4b00}
+.sl{margin:0 14px}.sl button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border-radius:18px;padding:12px;margin-bottom:10px;box-shadow:0 3px 12px #0a1a5c14;color:var(--n)}
+.sic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;background:#fde4f1;color:var(--p)}.sic .i{width:26px;height:26px}.sic.a{background:#e8efff;color:#2a4fd8}.sic.b{background:#fde4f1;color:var(--p)}.sic.c{background:#e6f0ff;color:#1d3fe0}
+.sm{flex:1;min-width:0}.sm b{display:block;font-size:16px}.sm small{display:block;opacity:.65;font-size:12.5px}.sl>button>.i,.ctr>.i{width:20px;height:20px;opacity:.6}
+.urg{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:2px 14px 10px;padding:12px;border-radius:18px;background:#fde4f1;text-align:left;color:var(--n)}
+.ctr{display:flex;align-items:center;gap:12px;color:var(--n);text-decoration:none}
+.cats .st{margin:0}.st.act{background:#dfe8ff;color:#1d3fe0}.tic.bo{background:#e8ebf8;color:var(--n)}
+.safe{display:grid;justify-items:center;gap:2px;text-align:center;padding:14px 24px;font-size:13px;opacity:.8}.safe .i{width:34px;height:34px;color:var(--p)}
+.fq{background:#fff;border-radius:14px;margin:8px 14px;box-shadow:0 3px 12px #0a1a5c14}.fq summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;font-weight:700;cursor:pointer;list-style:none}.fq summary::-webkit-details-marker{display:none}.fq summary .i{width:18px;height:18px;transition:transform .2s}.fq[open] summary .i{transform:rotate(90deg)}.fq p{padding:0 14px 14px;font-size:14px;line-height:1.5;opacity:.85}
+.rchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chat{position:fixed;inset:0;z-index:6;background:#eef1fb;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.chh{background:linear-gradient(135deg,#0a1a5c,#13298a);color:#fff;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px}
+.rb.dk{background:#ffffff1f;color:#fff;box-shadow:none;width:40px;height:40px}
+.chav{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--n);display:grid;place-items:center;flex:none}.chav .i{width:24px;height:24px}
+.chi{flex:1;min-width:0}.chi b{display:block;font-size:16px}.chi span{display:flex;align-items:center;gap:6px;font-size:12.5px;opacity:.9}
+.d2{width:9px;height:9px;border-radius:50%;background:#9aa3c7;display:inline-block;flex:none}.d2.on{background:#34d27a}.d2.wt{background:#ffb020}.d2.bad{background:#ff5c5c}
+.endb{background:var(--p);color:#fff;border-radius:20px;padding:9px 16px;font-weight:800}
+.bn{background:#fff6dc;color:#6b4a00;font-size:13px;padding:8px 14px}.bn.bad{background:#fde8e6;color:#9c1c14}.bn button{text-decoration:underline;font-weight:700;margin-left:4px}
+.msgs{flex:1;overflow-y:auto;padding:14px 12px;-webkit-overflow-scrolling:touch}
+.mr{display:flex;gap:8px;margin-bottom:12px;align-items:flex-end}.mr.r{justify-content:flex-end}
+.av2{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:#0a1a5c;color:#fff}.av2.human{background:var(--p)}.av2 .i{width:18px;height:18px}
+.mb{max-width:78%;min-width:0}.mr.r .mb{text-align:right}.nm{display:block;font-size:11.5px;font-weight:700;opacity:.7;margin:0 4px 2px}
+.bb{background:#fff;border-radius:18px 18px 18px 6px;padding:10px 13px;font-size:15px;line-height:1.4;box-shadow:0 2px 8px #0a1a5c12;text-align:left;word-break:break-word}
+.bb.me{background:linear-gradient(135deg,#0a1a5c,#1d3fe0);color:#fff;border-radius:18px 18px 6px 18px}
+.ts{display:flex;align-items:center;gap:4px;font-size:11px;opacity:.6;margin:3px 4px 0}.mr.r .ts{justify-content:flex-end}
+.tk{display:inline-flex}.tk .i{width:15px;height:15px}.tk.rd{color:#1d6ff2;opacity:1}.rt{color:var(--bad);font-weight:700;font-size:12px;text-decoration:underline}
+.sys{text-align:center;font-size:12px;opacity:.65;margin:8px 20px 12px}
+.ph{display:block;max-width:100%;width:220px;border-radius:12px;margin-bottom:6px;background:#dfe3f3;min-height:80px;object-fit:cover}
+.pvi{width:100%;border-radius:14px;max-height:60vh;object-fit:contain;background:#f0f2fa}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{background:#fff;border:1.5px solid #cfd6f2;color:var(--n);border-radius:16px;padding:7px 12px;font-size:13px;font-weight:600}
+.typ{display:flex;gap:4px;padding:12px 14px}.typ i{width:7px;height:7px;border-radius:50%;background:#9aa3c7;animation:bl 1s infinite}.typ i:nth-child(2){animation-delay:.15s}.typ i:nth-child(3){animation-delay:.3s}@keyframes bl{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.typ i{animation:none}}
+.cq{display:flex;gap:10px;padding:8px 12px 0;background:#fff}.cq button{flex:1;display:grid;justify-items:center;gap:2px;padding:8px;border:1.5px solid #dfe3f3;border-radius:12px;font-size:12px;font-weight:600}.cq .i{width:22px;height:22px}
+.cmp{display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff}.cmp input{flex:1;border-radius:24px;padding:12px 16px}
+.ab{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--n);flex:none}.sb2{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1d3fe0,#0a1a5c);color:#fff;display:grid;place-items:center;flex:none}.sb2 .i{width:22px;height:22px}
+.cls{background:#fff;padding:14px 14px calc(14px + env(safe-area-inset-bottom));text-align:center}.cls>b{display:block;margin-bottom:8px}
+.stars{display:flex;justify-content:center;gap:6px;margin:8px 0}.star{color:#c8cde6}.star.on{color:#f5b301}.star .i{width:34px;height:34px;fill:currentColor}
+.rate textarea{width:100%;border-radius:14px;margin-bottom:10px}
+
+/* ---- Profile ---- */
+.phd{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(14px,env(safe-area-inset-top)) 14px 36px 16px;color:#fff;background:linear-gradient(135deg,#0a1a5c,#13298a 70%,#1d2f93);border-radius:0 0 36px 36px;overflow:hidden}
+.phd::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-3px;height:14px;background:linear-gradient(90deg,#e6007e,#ff4fa3);border-radius:50% 50% 0 0/100% 100% 0 0}
+.phd h1{position:absolute;left:50%;top:max(24px,calc(env(safe-area-inset-top) + 10px));transform:translateX(-50%);font-size:22px}
+.phd .logo{color:#fff}.phd .logo b{color:#ff4fa3}.phd .tag{color:#cfd6f5}.phl{position:relative;z-index:1}
+.gear{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}.gear .i{width:28px;height:28px}
+.pro{display:flex;align-items:center;gap:16px;padding:0 18px;margin-top:-18px;position:relative;z-index:2}
+.avb{position:relative;flex:none;width:112px;height:112px;border-radius:50%;padding:4px;background:linear-gradient(135deg,var(--p),#ff4fa3);box-shadow:0 8px 20px #e6007e44}
+.av{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#0a1a5c,#2a3fb0);color:#fff;border:3px solid #fff}.av img{width:100%;height:100%;object-fit:cover}.av .ini{font-size:34px;font-weight:800}.av.ld{opacity:.45}
+.cmb{position:absolute;right:-2px;bottom:2px;width:36px;height:36px;border-radius:50%;background:var(--n);color:#fff;display:grid;place-items:center;border:2px solid #fff}.cmb .i{width:18px;height:18px}
+.pin{min-width:0;padding-top:22px}.pnm{display:flex;align-items:center;gap:8px}.pnm h2{font-size:24px;line-height:1.1;word-break:break-word}
+.pen{width:32px;height:32px;border-radius:50%;background:#fff;color:var(--n);display:grid;place-items:center;box-shadow:0 2px 8px #0a1a5c22;flex:none}.pen .i{width:16px;height:16px}
+.pun{color:#1d3fe0;font-weight:700;font-size:17px;margin:2px 0 8px}
+.acc{display:inline-flex;align-items:center;gap:6px;background:var(--ok);color:#fff;font-weight:800;border-radius:20px;padding:6px 14px 6px 10px;margin-top:6px}.acc .i{width:20px;height:20px}.acc.bad{background:var(--bad)}
+.pvr{display:flex;justify-content:flex-end;padding:10px 18px 0}.pvr button{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;opacity:.8}.pvr svg{width:20px;height:20px}
+.pw{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 14px}
+.wc{display:grid;gap:6px;align-content:start;background:#fff;border-radius:22px;padding:14px;box-shadow:0 6px 18px #0a1a5c1a}
+.wi{width:44px;height:44px;border-radius:50%;background:#e1e8ff;color:#1d3fe0;display:grid;place-items:center}.wi.pk{background:#fde4f1;color:var(--p)}.wi .i{width:24px;height:24px}
+.wb b{display:block;font-size:15px}.wb strong{display:block;font-size:18px;margin:2px 0 8px;white-space:nowrap}
+.vh{display:inline-flex;align-items:center;gap:4px;background:#e1e8ff;color:#1d3fe0;font-weight:700;font-size:13px;border-radius:16px;padding:7px 12px}.vh.pk{background:#fde4f1;color:var(--p)}.vh .i{width:14px;height:14px}
+.pm{padding:4px 14px}.pr{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border-radius:20px;padding:12px 14px;margin-bottom:10px;box-shadow:0 3px 12px #0a1a5c14;color:var(--n)}
+.pi{width:46px;height:46px;border-radius:50%;background:#e8ebf8;display:grid;place-items:center;flex:none;color:#1d3fe0}.pi .i{width:24px;height:24px}.pi.big{width:64px;height:64px;margin:0 auto 10px}.pi.big .i{width:32px;height:32px}
+.ptx{flex:1;min-width:0}.ptx b{display:block;font-size:17px}.ptx small{display:block;opacity:.7;font-size:13px;line-height:1.3}.pr>.i{width:20px;height:20px;color:#1d3fe0;flex:none}
+.lo{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 28px);margin:6px 14px 0;padding:16px;border-radius:30px;background:linear-gradient(135deg,var(--p),#ff4fa3);color:#fff;font-size:18px;font-weight:800;box-shadow:0 10px 22px #e6007e44}.lo .i{width:24px;height:24px}
+.avs .btn{margin-top:10px}.avs .rm{color:var(--bad)}.soonp b{display:block;font-size:16px;margin-bottom:4px}
+.cp{display:flex;align-items:center;gap:8px}.cp b{flex:1;text-align:right;word-break:break-all}
+
+/* ---- Phase 1 dashboards ---- */
+.phd{padding:max(14px,env(safe-area-inset-top)) 12px 38px 14px;gap:8px}
+.phd h1{position:static;transform:none;flex:1;text-align:center;font-size:21px;white-space:nowrap}
+.phd .phl{flex:none;max-width:46%}.phd .phl .logo{transform:scale(.86);transform-origin:left center}
+.bbal{background:linear-gradient(135deg,var(--n),#2a3fb0);color:#fff;border-radius:20px;margin:8px 14px;padding:14px 18px;box-shadow:0 8px 20px #0a1a5c33}.bbal small{opacity:.8;display:block}.bbal strong{font-size:28px;display:block;margin-top:2px}
+.sech2{margin:16px 16px 6px;font-size:15px}
+.rvw{background:#f4f6fd;border-radius:14px;padding:10px 12px;margin-top:12px}
+.kin2{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#f4f6fd;border-radius:12px;padding:10px 12px;margin:4px 0 10px}.rcode{font-size:22px;letter-spacing:2px}.rlink{font-size:12.5px;word-break:break-all;opacity:.8}
+.rsum{margin:8px 14px}.doc{line-height:1.6;font-size:14.5px;word-break:break-word}
+.card .rm{color:var(--bad)}
+html.rm *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.dark{filter:invert(1) hue-rotate(180deg);background:#fff}html.dark img,html.dark video,html.dark canvas{filter:invert(1) hue-rotate(180deg)}
+.seg{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+.vtxt{text-align:center;font-size:12px;opacity:.5;margin:14px 0}
+</style></head><body><div id="app"></div>
+<script>
+const $=id=>document.getElementById(id), app=$('app');
+const fmt=p=>'GH₵ '+(p/100).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={me:null,tx:[],sv:[],tab:'home',hide:false,busy:false,page:null};
+const logo='<div class="brand"><svg width="46" height="40" viewBox="0 0 46 40"><path d="M42 6C26 0 6 8 6 22c0 8 7 14 16 14 8 0 14-4 17-9-6 4-14 5-19 1-6-5-2-14 8-17 7-2 12-1 14-5z" fill="#e6007e"/><path d="M18 20l12-9-4 9h8L20 34l4-14z" fill="#0a1a5c"/></svg><div><div class="logo">ice<b>sub</b></div><div class="tag">SMART • FAST • RELIABLE</div></div></div>';
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+const devId=()=>{let d=localStorage.getItem('did');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);localStorage.setItem('did',d)}return d};
+const devName=()=>{const u=navigator.userAgent||'';return /iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android '+((u.match(/Android[^;]*; ([^;)]+)/)||[])[1]||'phone').trim().slice(0,30):'Web browser'};
+async function api(path,body){
+  const h={'content-type':'application/json','x-device-id':devId(),'x-device-name':devName(),'x-device-type':'phone'},t=localStorage.getItem('tk');if(t)h.authorization='Bearer '+t;
+  let r;try{r=await fetch(path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}catch{throw new Error('No internet connection')}
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&t){localStorage.removeItem('tk');S.me=null;render()}
+  if(!r.ok){const e=new Error(d.error||'Error');e.status=r.status;throw e}return d}
+function sheet(title,body){close();const s=document.createElement('div');s.className='sheet';s.id='sh';s.onclick=e=>{if(e.target===s)close()};s.innerHTML=`<div><h2>${title}<button class="x" onclick="close()" aria-label="Close">${IC.close}</button></h2>${body}</div>`;document.body.appendChild(s)}
+function close(){const s=$('sh');if(s)s.remove()}
+// run an action once, with a loading state (prevents double submits)
+async function act(btn,fn){if(S.busy)return;S.busy=true;const o=btn.innerHTML;btn.textContent='Please wait…';btn.disabled=true;
+  try{await fn()}catch(e){const x=$('er');if(x)x.textContent=e.message;else toast(e.message)}finally{S.busy=false;btn.innerHTML=o;btn.disabled=false}}
+const val=id=>$(id).value.trim();
+
+// ---------- auth ----------
+const sv=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
+const I={
+ user:sv('M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4 0-8 2-8 5v3h16v-3c0-3-4-5-8-5z'),
+ phone:sv('M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1z'),
+ lock:sv('M18 8h-1V6a5 5 0 00-10 0v2H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V10a2 2 0 00-2-2zM9 6a3 3 0 016 0v2H9z'),
+ shield:sv('M12 1L3 5v6c0 5.500 3.800 10.700 9 12 5.200-1.300 9-6.500 9-12V5zm-2 16l-4-4 1.400-1.400L10 14.200l6.600-6.600L18 9z'),
+ gift:sv('M20 7h-2.200A3 3 0 0012 3.800 3 3 0 006.200 7H4a2 2 0 00-2 2v3h20V9a2 2 0 00-2-2zM9 7a1 1 0 110-2 1 1 0 010 2zm6 0a1 1 0 110-2 1 1 0 010 2zM3 14v6a2 2 0 002 2h6v-8zm10 0v8h6a2 2 0 002-2v-6z'),
+ mail:sv('M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zm0 4l-8 5-8-5V6l8 5 8-5z'),
+ at:sv('M12 2a10 10 0 000 20h4v-2h-4a8 8 0 118-8v1a1.500 1.500 0 01-3 0V8h-2v1a5 5 0 10.500 5.500A3.500 3.500 0 0022 13v-1A10 10 0 0012 2zm0 13a3 3 0 110-6 3 3 0 010 6z'),
+ eye:sv('M12 5C7 5 2.700 8.100 1 12c1.700 3.900 6 7 11 7s9.300-3.100 11-7c-1.700-3.900-6-7-11-7zm0 11a4 4 0 110-8 4 4 0 010 8z'),
+ eyeoff:`<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5C7 5 2.700 8.100 1 12c1.700 3.900 6 7 11 7s9.300-3.100 11-7c-1.700-3.900-6-7-11-7zm0 11a4 4 0 110-8 4 4 0 010 8z"/><path d="M3 3l18 18" stroke="#fff" stroke-width="5"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.200"/></svg>`,
+ fp:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M12 3a8 8 0 018 8v2"/><path d="M4 11a8 8 0 012-5.300"/><path d="M4.500 15c.3-1.300.5-2.500.5-4a7 7 0 0114 0v1"/><path d="M7.500 20c1-2 1.500-4 1.500-6.500a3 3 0 016 0c0 2 .3 4 1.200 6"/><path d="M12 11.500V14c0 2.500-.5 4.500-1.500 6.500"/><path d="M19.500 16c.3 1.200.5 2.500.5 4"/></svg>`};
+const F=(ic,l,id,ph,a='',ey=0)=>`<div class="f"><i>${I[ic]}</i><div><label for="${id}">${l}</label><input id="${id}" placeholder="${ph}" ${a}></div>${ey?`<button type="button" class="ey" onclick="eye('${id}',this)" aria-label="Show or hide">${I.eye}</button>`:''}</div>`;
+function eye(id,b){const i=$(id),s=i.type=='password';i.type=s?'text':'password';b.innerHTML=s?I.eyeoff:I.eye}
+const waves='<svg class="wv" viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M0 40C100 8 210 74 400 18V90H0z" fill="#e6007e"/><path d="M0 64C120 40 250 92 400 52V90H0z" fill="#0a1a5c"/></svg>';
+const lg=`<div class="lg">${logo}</div>`;
+function route(){location.hash=='#register'?regView():loginView()}
+function authView(){route()}
+addEventListener('hashchange',()=>{if(!S.me)route()});
+async function loginView(){
+  const bio=await bioReady();
+  app.innerHTML=`<div class="ap">${lg}<h1>Welcome Back!</h1><p class="s">Login to your account</p><div class="box">
+  ${F('user','Phone, email or username','id','Enter phone, email or username','autocomplete="username" autocapitalize="none"')}
+  ${F('lock','Password','pw','Enter your password','type="password" autocomplete="current-password"',1)}
+  <a class="fg" onclick="forgot()">Forgot Password?</a>
+  ${bio?`<button class="fp" onclick="act(this,bioLogin)" aria-label="Login with fingerprint">${I.fp}</button>`:''}
+  <div class="err" id="er"></div>
+  <button class="btn pri go" onclick="act(this,auth)">Login<b>${IC.chev}</b></button></div>
+  <div class="or">OR</div><div class="sw">Don't have an account? <a href="#register">Register ›</a></div>${waves}</div>`}
+function regView(){
+  const rf=new URLSearchParams(location.search).get('ref')||'';
+  app.innerHTML=`<div class="ap">${lg}<h1>Create Your Account</h1><p class="s">Join icesub today</p><div class="box">
+  ${F('user','Full Name','n','Enter your full name','autocomplete="name"')}
+  ${F('phone','Phone Number','ph','0241234567','type="tel" inputmode="numeric" maxlength="10" autocomplete="tel"')}
+  ${F('at','Username','un','Choose a username','autocapitalize="none" autocomplete="username" maxlength="20"')}
+  ${F('mail','Email','em','Enter your email','type="email" autocapitalize="none" autocomplete="email"')}
+  ${F('lock','Password','pw','Create a strong password (6+ characters)','type="password" autocomplete="new-password"',1)}
+  ${F('shield','Transaction PIN (4 digits)','pn','Enter 4 digit PIN','type="password" inputmode="numeric" maxlength="4" autocomplete="off"',1)}
+  ${F('gift','Referral Code (Optional)','rf','Enter referral code if available',`value="${esc(rf)}" autocapitalize="characters"`)}
+  <div class="err" id="er"></div>
+  <button class="btn pri go" onclick="act(this,reg)">Create Account<b>${IC.chev}</b></button></div>
+  <div class="or">OR</div><div class="sw">Already have an account? <a href="#login">Login ›</a></div>${waves}</div>`}
+async function auth(){const r=await api('/api/login',{id:val('id'),password:$('pw').value});localStorage.setItem('tk',r.token);await boot(true)}
+async function reg(){const r=await api('/api/register',{name:val('n'),phone:val('ph'),username:val('un'),email:val('em'),password:$('pw').value,pin:$('pn').value,referral:val('rf')});localStorage.setItem('tk',r.token);await boot(true)}
+function forgot(){sheet('Forgot password?',`<div class="sub">Enter your phone, email or username. Our support team will verify it is you and help you reset your password.</div>${F('user','Phone, email or username','fi','Enter it here','autocapitalize="none"')}<div class="err" id="er"></div><button class="btn pri" onclick="act(this,async()=>{await api('/api/forgot',{id:val('fi')});close();toast('Request sent to support')})">Send request</button>`)}
+
+// ---------- fingerprint (WebAuthn: the phone keeps the fingerprint, we keep only a public key) ----------
+const fromB64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const toB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function bioOK(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch{return false}}
+const bioReady=async()=>!!localStorage.getItem('bio')&&await bioOK();
+async function bioEnable(pin){
+  const {challenge,uid}=await api('/api/bio/begin',{pin});let c;
+  try{c=await navigator.credentials.create({publicKey:{challenge:fromB64u(challenge),rp:{name:'icesub',id:location.hostname},user:{id:new TextEncoder().encode(String(uid)),name:S.me.phone,displayName:S.me.name},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},attestation:'none',timeout:60000}})}
+  catch{throw new Error('Fingerprint was not confirmed')}
+  const pub=c.response.getPublicKey&&c.response.getPublicKey();if(!pub)throw new Error('This phone cannot enable fingerprint login');
+  await api('/api/bio/enable',{id:toB64u(c.rawId),pub:toB64u(pub),clientDataJSON:toB64u(c.response.clientDataJSON)});
+  localStorage.setItem('bio',toB64u(c.rawId));localStorage.removeItem('nobio')}
+async function bioLogin(){
+  const id=localStorage.getItem('bio');let ch;
+  try{ch=(await api('/api/bio/challenge',{id})).challenge}catch(e){if(/not set up/.test(e.message))localStorage.removeItem('bio');throw e}
+  let a;try{a=await navigator.credentials.get({publicKey:{challenge:fromB64u(ch),rpId:location.hostname,allowCredentials:[{type:'public-key',id:fromB64u(id)}],userVerification:'required',timeout:60000}})}
+  catch{throw new Error('Fingerprint not confirmed. Use your password.')}
+  const r=await api('/api/bio/login',{id,authData:toB64u(a.response.authenticatorData),clientDataJSON:toB64u(a.response.clientDataJSON),sig:toB64u(a.response.signature)});
+  localStorage.setItem('tk',r.token);await boot()}
+function bioSheet(){const on=S.me.bio&&localStorage.getItem('bio');
+  sheet(on?'Turn off fingerprint login':'Use fingerprint to log in?',`<div class="sub">${on?'You will log in with your password on this phone.':'Log in faster with your phone fingerprint. Your fingerprint stays on your phone and is never sent to icesub.'}</div>${pinField}<div class="err" id="er"></div><button class="btn pri" onclick="act(this,()=>bioSet(${!!on}))">${on?'Turn off':'Allow fingerprint'}</button>${on?'':`<button class="btn" style="margin-top:8px" onclick="localStorage.setItem('nobio',1);close()">Not now</button>`}`)}
+async function bioSet(on){if(on){await api('/api/bio/disable',{id:localStorage.getItem('bio'),pin:val('pin')});localStorage.removeItem('bio')}else await bioEnable(val('pin'));close();toast(on?'Fingerprint login is off':'Fingerprint login is on');await boot()}
+function offerBio(){if(S.bioOK&&!localStorage.getItem('bio')&&!localStorage.getItem('nobio'))bioSheet()}
+
+// ---------- main ----------
+async function boot(fresh){
+  if(!localStorage.getItem('tk'))return route();
+  if(!S.me){S.t=newT();S.h=newH();S.tab='home';S.page=null;stack=[]}
+  try{let tr;[S.me,tr,S.sv]=await Promise.all([api('/api/me'),api('/api/transactions?limit=4'),api('/api/services')]);S.tx=tr.items;S.t.loaded=false;S.h.loaded=false;S.bioOK=await bioOK()}catch(e){return route()}
+  const q=new URLSearchParams(location.search),ref=q.get('tx_ref');
+  if(ref){history.replaceState({},'','/');try{const r=await api('/api/wallet/verify?ref='+ref);toast(r.status=='success'?'Payment confirmed':r.status=='failed'?'Payment failed':'Payment is being confirmed…');let t2;[S.me,t2]=await Promise.all([api('/api/me'),api('/api/transactions?limit=4')]);S.tx=t2.items}catch{}}
+  render();if(fresh)offerBio()}
+// ---------- icons ----------
+const ic=d=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC=Object.fromEntries(Object.entries({
+ home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+ swap:'<path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/>',
+ headset:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/><path d="M19 20c0 1.500-2 2-5 2"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+ bell:'<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 8H4c0-1 2-2 2-8z"/><path d="M10 21a2 2 0 004 0"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+ receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+ grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ phone:'<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
+ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ drop:'<path d="M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z"/>',
+ tv:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>',
+ cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.500 9 2.500 12 0v-5"/>',
+ sms:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+ x:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ refresh:'<path d="M20 11a8 8 0 00-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0014 4l2-2"/><path d="M20 20v-5h-5"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ down:'<path d="M12 4v12M6 11l6 6 6-6"/><path d="M5 20h14"/>',
+ up:'<path d="M12 20V8M6 13l6-6 6 6"/><path d="M5 4h14"/>',
+ wallet:'<path d="M3 7a2 2 0 012-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16.500" cy="13.500" r="1.200"/>',
+ exch:'<path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/>',
+ history:'<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 9"/><path d="M3 4v5h5"/><path d="M12 8v5l3 2"/>',
+ download:'<path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/>',
+ share:'<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.300 10.800l7.400-3.600M8.300 13.200l7.400 3.600"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ adj:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+ cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+ bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/>'
+}).map(([k,v])=>[k,ic(v)]));
+// service name, icon, colour, tint
+const SM={data:['Data Bundle','globe','#2a4fd8','#e8efff'],airtime:['Airtime','phone','#e6007e','#fde4f1'],electricity:['Electricity','bolt','#d99a00','#fff4d6'],water:['Water Bills','drop','#1d6ff2','#e6f0ff'],tv:['Cable TV','tv','#5b2a9e','#f0e7fb'],education:['Education / Exam PIN','cap','#0a1a5c','#e8ebf8'],sms:['Bulk SMS','sms','#0a8f6a','#dcf5ec']};
+const sm=k=>SM[k]||[k,'receipt','#0a1a5c','#eef1ff'];
+const ST={success:['Successful','check'],pending:['Pending','clock'],processing:['Processing','clock'],failed:['Failed','x']};
+const pill=s=>{const [l,i]=ST[s]||[s,'clock'];return `<span class="st ${s}">${IC[i]}${l}</span>`};
+const HS={completed:['Completed','check','success'],pending:['Pending','clock','pending'],reserved:['Reserved','lock','pending'],reversed:['Reversed','undo','rev']};
+const hpill=s=>{const [l,i,c]=HS[s]||[s,'clock','pending'];return `<span class="st ${c}">${IC[i]}${l}</span>`};
+const dt=ms=>{const d=new Date(ms);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' • '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase()};
+const dq=fn=>{clearTimeout(dq.t);dq.t=setTimeout(fn,400)};
+const nFil=f=>Object.keys(f).filter(k=>k!='q'&&f[k]).length;
+const bal=p=>S.hide?'GH₵ ••••':fmt(p);
+const errCard=m=>`<div class="card"><div class="empty">${esc(m)}</div></div>`;
+const topBar=b=>`<div class="top">${logo}${b?`<button class="bell" onclick="notes()" aria-label="Notifications">${IC.bell}</button>`:''}</div>`; // the bell lives on Home only
+const navBar=()=>`<nav>${[['home','home','Home'],['tx','swap','Transaction'],['help','headset','Support'],['me','user','Profile']].map(([k,i,l])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')">${IC[i]}${l}${k=='help'&&S.me.chat_unread>0?`<i class="nb">${S.me.chat_unread}</i>`:''}</button>`).join('')}</nav>`;
+const pageHead=(t,s)=>`<div class="dh"><button class="rb" onclick="back()" aria-label="Back">${IC.back}</button><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div></div>`;
+
+// ---------- state and page navigation ----------
+const newT=()=>({cat:'all',f:{},items:[],sum:null,next:null,busy:false,err:'',loaded:false,sbar:false});
+const newH=()=>({w:'main',f:{},items:[],sum:null,next:null,busy:false,err:'',loaded:false,sbar:false});
+S.t=newT();S.h=newH();
+let stack=[];
+function nav(p){stack.push(p);S.page=p;history.pushState({},'');render();scrollTo(0,0)}
+function back(){history.back()}
+addEventListener('popstate',()=>{if(!stack.length)return;stack.pop();S.page=stack[stack.length-1]||null;render()});
+function go(t){stack=[];S.page=null;S.tab=t;render();scrollTo(0,0)}
+function logout(){localStorage.removeItem('tk');S.me=null;S.sp=null;S.avUrl=null;S.avV=null;if(typeof C!=='undefined')C=null;S.tab='home';S.page=null;stack=[];S.t=newT();S.h=newH();location.hash='#login';route()}
+function openHistory(w,t){S.h=newH();if(w)S.h.w=w;if(t)S.h.f.type=t;nav({n:'hist'})}
+
+// ---------- Home ----------
+const tCard=t=>{const [n,i,c,bg]=sm(t.kind);return `<button class="tc" onclick="nav({n:'td',id:'${t.id}'})"><div class="tic" style="background:${bg};color:${c}">${IC[i]}</div><div class="tm"><b>${n}</b><small>TXN ID: ${t.id}</small><small>${dt(t.created)}</small></div><div class="ta"><b>${fmt(t.amount)}</b>${pill(t.status)}</div>${IC.chev}</button>`};
+function homePage(){const hr=new Date().getHours(),gm=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+ return `${topBar(1)}<div class="hero"><div class="gm">${gm}</div><h1>Welcome Back${S.me.name?', '+esc(S.me.name.split(' ')[0]):''}!</h1><p>Your digital services, all in one place.</p></div>
+ <div class="wal"><div class="t"><span class="lb">${IC.wallet}Total Wallet Balance</span><button class="eye" onclick="S.hide=!S.hide;render()" aria-label="Show or hide balance">${S.hide?I.eyeoff:I.eye}</button></div>
+ <div class="big">${bal(S.me.main+S.me.exchange)}</div>
+ <div class="two"><div class="mini m1">Main Wallet<b>${bal(S.me.main)}</b></div><div class="mini m2">Exchange Wallet<b>${bal(S.me.exchange)}</b></div></div>
+ <div class="two" style="margin-top:10px"><button class="btn b1 bi" onclick="fund()">${IC.plus}Fund Wallet</button><button class="btn b2 bi" onclick="openHistory()">${IC.history}History</button></div></div>
+ <div class="card"><h3>Quick Actions</h3><div class="grid g4">
+ <button class="tile" onclick="fund()"><span>${IC.down}</span>Deposit</button><button class="tile" onclick="withdraw()"><span>${IC.up}</span>Withdraw</button><button class="tile" onclick="exch()"><span>${IC.exch}</span>Exchange</button><button class="tile" onclick="openHistory()"><span>${IC.history}</span>History</button></div></div>
+ <div class="card"><h3>All Services</h3><div class="sub">Everything you need in one place.</div><div class="grid g3">${S.sv.map(s=>`<button class="tile ${s.enabled?'':'off'}" onclick="svc('${s.id}')">${s.enabled?'':'<em>Soon</em>'}<span>${IC[sm(s.id)[1]]}</span>${esc(sm(s.id)[0])}</button>`).join('')}<button class="tile" onclick="nav({n:'card'})"><span>${IC.card}</span>Card</button><button class="tile" onclick="nav({n:'ref'})"><span>${IC.gift}</span>Referral</button></div></div>
+ <div class="card"><h3>Recent Transactions <a href="#" onclick="go('tx');return false">View All</a></h3>${S.tx.length?S.tx.map(tCard).join(''):'<div class="empty">No transactions yet. Use an ICEsub service to get started.</div>'}</div>`}
+
+// ---------- shared list loader (cursor pagination, ignores out-of-date replies) ----------
+async function loadList(t,url,params,reset,paint){
+  if(t.busy&&!reset)return;const my=t.seq=(t.seq||0)+1;t.busy=true;t.err='';if(reset){t.items=[];t.next=null}paint();
+  try{const q=new URLSearchParams({limit:15,...params});for(const k in t.f)if(t.f[k])q.set(k,t.f[k]);if(!reset&&t.next)q.set('cursor',t.next);
+    const r=await api(url+'?'+q);if(my!=t.seq)return;const L=Array.isArray(r)?r:r.items;t.items=reset?L:t.items.concat(L);t.sum=r.summary;t.next=r.next||null;t.loaded=true}
+  catch(e){if(my==t.seq)t.err=e.message}
+  if(my==t.seq){t.busy=false;paint()}}
+const listHtml=(t,row,fn,e1,e2,hint,more)=>{
+  if(t.err)return `<div class="card"><div class="empty">${esc(t.err)}<br><button class="chip2" style="margin-top:10px" onclick="${fn}(true)">Try again</button></div></div>`;
+  if(!t.items.length){if(t.busy||!t.loaded)return '<div class="sk"></div>'.repeat(3);const f=nFil(t.f)||t.f.q||(t.cat&&t.cat!='all');return `<div class="card"><div class="empty"><b style="display:block;font-size:16px;margin-bottom:4px">${f?e2:e1}</b>${f?'Try a different search or clear your filters.':hint}</div></div>`}
+  return t.items.map(row).join('')+(t.next?`<button class="more" onclick="${fn}()" ${t.busy?'disabled':''}>${IC.refresh}${t.busy?'Loading...':more}</button>`:'')};
+
+// ---------- TRANSACTION (service purchases and delivery) ----------
+const loadTx=r=>loadList(S.t,'/api/transactions',{cat:S.t.cat},r,paintTx);
+function txPage(){const t=S.t,n=nFil(t.f);
+  return `${topBar()}<div class="ph"><div class="pic">${IC.receipt}</div><div class="pt"><h1>Transaction</h1><p>Manage and track your transactions.</p></div><button class="rb" onclick="tSearch()" aria-label="Search">${IC.search}</button><button class="rb" onclick="tFilter()" aria-label="Filter">${IC.filter}${n?'<i class="dot"></i>':''}</button></div>
+  <div class="sb" id="tsb" ${t.sbar?'':'hidden'}><input id="tq" type="search" placeholder="Search by ID, phone number or reference" value="${esc(t.f.q||'')}" oninput="dq(()=>{S.t.f.q=$('tq').value.trim();loadTx(true)})"></div>
+  <div class="seg" style="margin:8px 14px 0"><button class="on">Service purchases</button><button onclick="openHistory('all')">All activity</button></div><div class="cats" id="tc"></div><div class="sum" id="ts"></div><div id="tl"></div>`}
+function paintTx(){const t=S.t;if(S.page||S.tab!='tx'||!$('tl'))return;
+  $('tc').innerHTML=[['all','All','grid'],...Object.keys(SM).map(k=>[k,SM[k][0],SM[k][1]])].map(([k,l,i])=>`<button class="${t.cat==k?'on':''}" onclick="setCat('${k}')">${IC[i]}${l}</button>`).join('');
+  const s=t.sum;
+  $('ts').innerHTML=[['n','Total','refresh','s1'],['s','Successful','check','s2'],['p','Pending','clock','s3'],['f','Failed','x','s4']].map(([k,l,i,c])=>`<div class="${c}">${IC[i]}<b>${l}</b><strong>${s?s[k]:'–'}</strong></div>`).join('');
+  $('tl').innerHTML=listHtml(t,tCard,'loadTx','No transactions yet.','No matching transactions found.','Buy data, airtime and more with ICEsub and your transactions will show up here.','Load More Transactions')}
+function setCat(k){S.t.cat=k;loadTx(true)}
+function tSearch(){S.t.sbar=!S.t.sbar;$('tsb').hidden=!S.t.sbar;if(S.t.sbar)$('tq').focus()}
+const opts=(a,v)=>a.map(([x,l])=>`<option value="${x}" ${v==x?'selected':''}>${l}</option>`).join('');
+function tFilter(){const f=S.t.f;
+  sheet('Filter Transactions',`<label>Service category</label><select id="fc">${opts([['all','All'],...Object.keys(SM).map(k=>[k,SM[k][0]])],S.t.cat)}</select><label>Status</label><select id="fs">${opts([['','All'],['success','Successful'],['pending','Pending / Processing'],['failed','Failed']],f.status)}</select>
+  <div class="two"><div><label>From date</label><input id="ff" type="date" value="${f.from||''}"></div><div><label>To date</label><input id="ft" type="date" value="${f.to||''}"></div></div>
+  <div class="two"><div><label>Min amount (GH₵)</label><input id="fm" type="number" inputmode="decimal" value="${f.min||''}"></div><div><label>Max amount (GH₵)</label><input id="fx" type="number" inputmode="decimal" value="${f.max||''}"></div></div>
+  <div class="two" style="margin-top:14px"><button class="btn gh" onclick="tClear()">Clear Filter</button><button class="btn pri" style="margin-top:0" onclick="tApply()">Apply Filter</button></div>`)}
+function tApply(){const a=val('ff'),b=val('ft');if(a&&b&&a>b)return toast('From date must be before To date');
+  S.t.cat=val('fc');S.t.f={q:S.t.f.q,status:val('fs'),from:a,to:b,min:val('fm'),max:val('fx')};close();S.t.loaded=true;render();loadTx(true)}
+function tClear(){S.t.cat='all';S.t.f={q:S.t.f.q};close();S.t.loaded=true;render();loadTx(true)}
+
+// transaction details (separate page)
+async function tdPage(id){
+  app.innerHTML=topBar()+pageHead('Transaction Details')+'<div id="pb"><div class="sk big"></div></div>'+navBar();
+  try{const t=await api('/api/transaction?id='+encodeURIComponent(id));if(!S.page||S.page.id!=id)return;$('pb').innerHTML=tdBody(t)}catch(e){if(S.page&&S.page.id==id)$('pb').innerHTML=errCard(e.message)}}
+const actBtns=(id,w)=>`<button class="btn pri" onclick="act(this,()=>rcDo(0))">${IC.download}Download ${w}</button><button class="btn gh" onclick="act(this,()=>rcDo(1))">${IC.share}Share ${w}</button><button class="btn gh" onclick="support('${id}')">${IC.headset}Contact Support</button>`;
+function tdBody(t){const [n,i,c,bg]=sm(t.kind),sl=ST[t.status]?.[0]||t.status;
+  const rows=[['Transaction ID',t.id],['Service',n],['Service provider',t.provider||'Not recorded'],...t.fields.map(f=>[f.l,f.v]),['Amount paid',fmt(t.amount)],['Wallet used',t.wallet=='main'?'Main Wallet':'Exchange Wallet'],['Date and time',dt(t.created)],['Payment status',sl+(t.refunded?' (refunded)':'')],['Provider reference',t.pref||'Not available yet']];
+  window._rc={title:'icesub Receipt',rows:[...rows],name:'icesub-'+t.id};
+  if(t.message)rows.push(['Provider response',t.message]);
+  return `<div class="card dc"><div class="tic" style="background:${bg};color:${c}">${IC[i]}</div><h2>${n}</h2><div class="amt2">${fmt(t.amount)}</div>${pill(t.status)}${t.refunded?' <span class="st rev">Refunded to Main Wallet</span>':''}</div>
+  <div class="card">${rows.map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  ${t.delivery?`<div class="card"><h3>Delivery details</h3><div class="sub">Keep this private.</div><div class="tok">${esc(t.delivery)}</div></div>`:''}
+  <div class="acts">${actBtns(t.id,'Receipt')}</div>`}
+
+// ---------- HISTORY (wallet ledger) ----------
+const loadH=r=>loadList(S.h,'/api/history',{wallet:S.h.w},r,paintH);
+const HK={deposit:'down',exchange_credit:'exch',refund:'undo',withdrawal_reserved:'lock',withdrawal_reversed:'undo',adjustment:'adj',purchase:'bag'};
+function histPage(){const h=S.h,n=nFil(h.f);
+  app.innerHTML=`${topBar()}<div class="ph"><button class="rb" onclick="back()" aria-label="Back">${IC.back}</button><div class="pt"><h1>Wallet History</h1><p>Track all movements in your wallets.</p></div><button class="rb" onclick="hSearch()" aria-label="Search">${IC.search}</button><button class="rb" onclick="hFilter()" aria-label="Filter">${IC.filter}${n?'<i class="dot"></i>':''}</button></div>
+  <div class="sb" id="hsb" ${h.sbar?'':'hidden'}><input id="hq" type="search" placeholder="Search reference, transaction ID or description" value="${esc(h.f.q||'')}" oninput="dq(()=>{S.h.f.q=$('hq').value.trim();loadH(true)})"></div>
+  <div class="dr"><button onclick="hFilter(1)">${IC.cal}<span>${h.f.from||h.f.to?(h.f.from||'Start')+' to '+(h.f.to||'Today'):'Select date range'}</span></button></div>
+  <div class="seg hseg" id="hw"></div><div class="hs" id="hs"></div><div id="hl"></div>${navBar()}`;
+  if(!h.loaded&&!h.busy)loadH(true);else paintH()}
+const hRow=h=>{const ic0=h.svc?sm(h.svc)[1]:HK[h.kind]||'receipt',cl=h.status=='reserved'?'hold':h.dir;
+  return `<button class="tc" onclick="nav({n:'hd',id:${h.id}})"><div class="tic ${cl}">${IC[ic0]}</div><div class="tm"><b>${esc(h.title)}</b><small>${esc(h.type)} • ${h.wallet=='main'?'Main Wallet':'Exchange Wallet'}</small><small>${dt(h.created)}</small><small>Ref: ${esc(h.ref)}</small></div><div class="ta"><b class="${h.dir}">${h.dir=='in'?'+':'-'}${fmt(Math.abs(h.amount))}</b><span class="dirl">${h.status=='reserved'?'Funds on hold':'Money '+(h.dir=='in'?'In':'Out')}</span>${hpill(h.status)}</div>${IC.chev}</button>`};
+function paintH(){const h=S.h;if(!S.page||S.page.n!='hist'||!$('hl'))return;
+  $('hw').innerHTML=[['main','Main Wallet History'],['exchange','Exchange Wallet History'],['all','All activity']].map(([k,l])=>`<button class="${h.w==k?'on':''}" onclick="setW('${k}')">${l}</button>`).join('');
+  const s=h.sum;
+  $('hs').innerHTML=[['Current Balance',s?fmt(s.balance):'–',''],['Total Money In',s?fmt(s.in):'–','in'],['Total Money Out',s?fmt(s.out):'–','out']].map(([l,v,c])=>`<div class="${c}">${l}<strong>${v}</strong></div>`).join('');
+  $('hl').innerHTML=listHtml(h,hRow,'loadH','No wallet activity yet.','No matching wallet records found.','Fund your wallet or buy a service and the movements will appear here.','Load More Records')}
+function setW(k){S.h.w=k;loadH(true)}
+function hSearch(){S.h.sbar=!S.h.sbar;$('hsb').hidden=!S.h.sbar;if(S.h.sbar)$('hq').focus()}
+function hFilter(d){const h=S.h,f=h.f;
+  sheet(d?'Select Date Range':'Filter Wallet History',`${d?'':`<label>Wallet</label><select id="gw">${opts([['main','Main Wallet'],['exchange','Exchange Wallet'],['all','All wallets']],h.w)}</select><label>Activity type</label><select id="gt">${opts([['','All activity'],['deposits','Deposits'],['purchases','Purchases'],['exchange','Exchange credits'],['withdrawals','Withdrawals'],['refunds','Refunds'],['adjustments','Adjustments']],f.type)}</select><label>Money direction</label><select id="gd">${opts([['','Money In and Out'],['in','Money In'],['out','Money Out']],f.dir)}</select><label>Status</label><select id="gs">${opts([['','All'],['completed','Completed'],['pending','Pending'],['reserved','Reserved (on hold)'],['reversed','Reversed']],f.status)}</select>`}
+  <div class="two"><div><label>From date</label><input id="gf" type="date" value="${f.from||''}"></div><div><label>To date</label><input id="gx" type="date" value="${f.to||''}"></div></div>
+  <div class="two" style="margin-top:14px"><button class="btn gh" onclick="hClear(${d?1:0})">Clear Filter</button><button class="btn pri" style="margin-top:0" onclick="hApply(${d?1:0})">Apply Filter</button></div>`)}
+function hApply(d){const h=S.h,a=val('gf'),b=val('gx');if(a&&b&&a>b)return toast('From date must be before To date');
+  if(!d){h.w=val('gw');h.f={...h.f,type:val('gt'),dir:val('gd'),status:val('gs')}}
+  h.f={...h.f,from:a,to:b};close();h.loaded=true;histPage();loadH(true)}
+function hClear(d){const h=S.h;h.f=d?{...h.f,from:'',to:''}:{q:h.f.q};close();h.loaded=true;histPage();loadH(true)}
+
+// history details (separate page)
+async function hdPage(id){
+  app.innerHTML=topBar()+pageHead('Activity Details')+'<div id="pb"><div class="sk big"></div></div>'+navBar();
+  try{const h=await api('/api/history/item?id='+id);if(!S.page||S.page.id!=id)return;$('pb').innerHTML=hdBody(h)}catch(e){if(S.page&&S.page.id==id)$('pb').innerHTML=errCard(e.message)}}
+function hdBody(h){const inn=h.dir=='in',wn=h.wallet=='main'?'Main Wallet':'Exchange Wallet',sg=(inn?'+':'-')+fmt(Math.abs(h.amount)),ic0=h.svc?sm(h.svc)[1]:HK[h.kind]||'receipt',cl=h.status=='reserved'?'hold':h.dir;
+  const rows=[['Reference number',h.ref],['Activity type',h.type],['Wallet',wn],['Amount',sg],['Money direction',h.status=='reserved'?'Money Out (funds on hold)':inn?'Money In':'Money Out'],['Previous balance',h.before==null?'Not recorded':fmt(h.before)],['New balance',h.after==null?'Not recorded':fmt(h.after)],['Date and time',dt(h.created)],['Status',HS[h.status]?.[0]||h.status]];
+  if(h.txn)rows.push(['Related transaction ID',h.txn]);
+  if(h.pay)rows.push(['Payment reference',h.pay]);
+  if(h.ex)rows.push(['Paid with',h.ex.amount+' '+h.ex.currency],['Exchange rate','1 '+h.ex.currency+' = GH₵ '+h.ex.rate],['Exchange fee',h.ex.fee+' '+h.ex.currency],['Total paid',h.ex.total+' '+h.ex.currency],['Received',fmt(h.ex.ghs)]);
+  if(h.wd)rows.push(['Withdrawal amount',fmt(h.wd.amount)],['Withdrawal fee',fmt(h.wd.fee)],['Net amount payable',fmt(h.wd.net)],['Payout method',h.wd.method],['Payout status',({pending:'Pending',approved:'Approved',processing:'Processing',paid:'Paid',rejected:'Rejected'})[h.wd.status]||h.wd.status]);
+  window._rc={title:'Wallet Activity Statement',rows:[...rows],name:'icesub-statement-'+h.ref};
+  rows.push(['Description',h.desc]);
+  return `<div class="card dc"><div class="tic ${cl}">${IC[ic0]}</div><h2>${esc(h.title)}</h2><div class="amt2 ${h.dir}">${sg}</div>${hpill(h.status)}</div>
+  <div class="card">${rows.map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  <div class="acts">${h.txn?`<button class="btn gh" onclick="nav({n:'td',id:'${esc(h.txn)}'})">${IC.receipt}View related transaction</button>`:''}${actBtns(h.ref,'Statement')}</div>`}
+
+// receipt image (works offline, no data leaves the phone)
+function rcBlob(title,rows){return new Promise(res=>{const W=720,H=250+rows.length*64+80,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#0a1a5c';x.fillRect(0,0,W,150);x.fillStyle='#e6007e';x.fillRect(0,150,W,6);
+  x.textAlign='left';x.fillStyle='#fff';x.font='900 56px '+F;x.fillText('ice',40,92);const w=x.measureText('ice').width;x.fillStyle='#e6007e';x.fillText('sub',40+w,92);
+  x.fillStyle='#fff';x.font='600 20px '+F;x.fillText('SMART • FAST • RELIABLE',40,130);
+  x.fillStyle='#0a1a5c';x.font='800 34px '+F;x.fillText(title,40,215);
+  let y=275;rows.forEach(([k,v])=>{x.textAlign='left';x.fillStyle='#6b7399';x.font='500 23px '+F;x.fillText(k,40,y);x.textAlign='right';x.fillStyle='#0a1a5c';x.font='700 25px '+F;x.fillText(String(v).slice(0,32),W-40,y);x.fillStyle='#eef0fa';x.fillRect(40,y+20,W-80,2);y+=64});
+  x.textAlign='center';x.fillStyle='#6b7399';x.font='500 19px '+F;x.fillText('Generated by icesub • '+new Date().toLocaleString('en-GB'),W/2,H-30);
+  c.toBlob(res,'image/png')})}
+async function rcDo(share){const r=window._rc;if(!r)return;const b=await rcBlob(r.title,r.rows),f=new File([b],r.name+'.png',{type:'image/png'});
+  if(share){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:r.title}).catch(()=>{});
+    const txt=r.title+'\n'+r.rows.map(x=>x.join(': ')).join('\n');if(navigator.share)return navigator.share({text:txt}).catch(()=>{});await navigator.clipboard.writeText(txt);return toast('Receipt copied')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=r.name+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Saved to your downloads')}
+
+// ---------- main render ----------
+function render(){
+  if(!S.me)return route();
+  const pg=S.page;
+  if(pg&&pg.n=='hist')return histPage();
+  if(pg&&pg.n=='td')return tdPage(pg.id);
+  if(pg&&pg.n=='hd')return hdPage(pg.id);
+  if(pg&&PG[pg.n])return PG[pg.n](pg);
+  if(pg&&pg.n=='sc')return scPage();
+  if(pg&&pg.n=='faq')return faqPage();
+  if(pg&&pg.n=='ct')return ctPage();
+  if(pg&&pg.n=='chat')return chatPage(pg.id);
+  let v='';
+  if(S.tab=='home')v=homePage();
+  if(S.tab=='tx')v=txPage();
+  if(S.tab=='help')v=supportPage();
+  if(S.tab=='me')v=profilePage();
+  app.innerHTML=v+navBar();
+  if(S.tab=='me')loadAv();
+  if(S.tab=='help')loadSup();
+  if(S.tab=='tx'){if(!S.t.loaded&&!S.t.busy)loadTx(true);else paintTx()}}
+async function loadTickets(){try{const l=await api('/api/support');$('tk').innerHTML=l.length?l.map(t=>`<div class="row"><div class="m"><b>${esc(t.subject)}</b><small>${esc(t.msg)}</small>${t.reply?`<div style="margin-top:6px;font-size:13px;color:var(--ok)"><b>Reply:</b> ${esc(t.reply)}</div>`:''}</div><span class="st ${t.status=='open'?'pending':'success'}">${t.status}</span></div>`).join(''):'<div class="empty">No tickets yet.</div>'}catch{}}
+async function sendTicket(){await api('/api/support',{subject:val('sj'),msg:val('ms')});toast('Ticket sent');render()}
+async function notes(){const l=await api('/api/notes').catch(()=>[]);sheet('Notifications',l.length?l.map(n=>`<div class="row"><div class="ic">${IC.bell}</div><div class="m"><b style="font-size:14px">${esc(n.msg)}</b><small>${new Date(n.created).toLocaleString('en-GB')}</small></div></div>`).join(''):'<div class="empty">You are all caught up.</div>')}
+
+// ---------- Support Center + live chat ----------
+Object.assign(IC,Object.fromEntries(Object.entries({
+ bot:'<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.500" r="1"/><circle cx="9" cy="13" r="1.200"/><circle cx="15" cy="13" r="1.200"/><path d="M9.500 16.500h5"/>',
+ clip:'<path d="M20 11l-8.500 8.500a5 5 0 01-7-7L13 4a3.500 3.500 0 015 5l-8.500 8.500a2 2 0 01-3-3L14 7"/>',
+ send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+ cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+ img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="M21 16l-5-5-8 8"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+ star:'<path d="M12 3l2.800 5.700 6.200.9-4.500 4.400 1 6.200L12 17.200 6.500 20.200l1-6.200L3 9.600l6.200-.9z"/>',
+ qm:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 114 2c-.9.700-1.500 1.200-1.500 2.500"/><path d="M12 17h.01"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ t1:'<path d="M5 12l4 4 10-10"/>',
+ t2:'<path d="M2 12l4 4 8-9"/><path d="M10 15l2 1 9-10"/>'
+}).map(([k,v])=>[k,ic(v)])));
+const SCATS={data:'Data Bundle Problem',airtime:'Airtime Problem',electricity:'Electricity Payment',water:'Water Bills',tv:'Cable TV Subscription',education:'Education / Exam PIN',sms:'Bulk SMS',main:'Main Wallet',exchange:'Exchange Wallet',intl:'International Payment',withdrawal:'Withdrawal',account:'Account and Login',other:'Other Issues'};
+const SAFE='For your safety, never share your PIN, password or OTP in chat. ICEsub staff will never ask for them.';
+const BOT='ICEsub Support Bot',HUM='ICEsub Support Human';
+const CS={active:['Active','act'],waiting:['Waiting','pending'],resolved:['Resolved','success'],closed:['Closed','rev']};
+const spill=s=>{const [l,c]=CS[s]||[s,'rev'];return `<span class="st ${c}">${l}</span>`};
+const hhmm=ms=>new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase();
+const ago=ms=>{const d=new Date(ms),n=new Date(),y=new Date(n-864e5);return d.toDateString()==n.toDateString()?hhmm(ms):d.toDateString()==y.toDateString()?'Yesterday':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+async function supData(){S.sp=await api('/api/support/home');S.me.chat_unread=S.sp.convs.reduce((a,c)=>a+c.unread,0);const n=document.querySelector('nav');if(n)n.outerHTML=navBar()}
+
+// Support Center (bottom navigation: Support)
+const supportPage=()=>`${topBar()}<div class="sh"><div class="shl"><h1>Support Center</h1><p>How can we help you today?</p><div class="sbub">We're here to help!</div></div><div class="shi">${IC.headset}</div></div><div id="sp"><div class="sk big"></div></div>`;
+async function loadSup(){try{await supData();paintSup()}catch(e){if($('sp'))$('sp').innerHTML=errCard(e.message)}}
+function paintSup(){const sp=S.sp;if(S.page||S.tab!='help'||!$('sp')||!sp)return;const a=sp.av,un=sp.convs.reduce((x,c)=>x+c.unread,0);
+ const st={online:['Support Online','on'],away:['Agents Away','aw'],offline:['Support Offline','off']}[a.state];
+ const sub=a.state=='online'?(a.busy?'All agents are busy. You will join the queue.':'An agent is ready to help.'):a.state=='away'?'Agents are away. The bot can help now.':'Leave a message. A human will reply later.';
+ $('sp').innerHTML=`<button class="slc" onclick="startSheet()"><span>${IC.chat}Start Live Chat</span>${IC.chev}</button>
+ <div class="avl ${st[1]}"><i></i><b>${st[0]}</b><small>${sub}</small></div><div class="sub" style="text-align:center;margin:-2px 14px 8px">${BOT} is available 24/7.</div>
+ <div class="sl"><button onclick="nav({n:'sc'})"><div class="sic a">${IC.chat}</div><div class="sm"><b>My Conversations</b><small>View your chat history</small></div>${un?`<em class="ub">${un}</em>`:''}${IC.chev}</button>
+ <button onclick="nav({n:'faq'})"><div class="sic b">${IC.qm}</div><div class="sm"><b>Frequently Asked Questions</b><small>Find answers quickly</small></div>${IC.chev}</button>
+ <button onclick="nav({n:'ct'})"><div class="sic c">${IC.phone}</div><div class="sm"><b>Contact Information</b><small>Call, WhatsApp or Email</small></div>${IC.chev}</button></div>
+ <button class="urg" onclick="startSheet()"><div class="sic">${IC.headset}</div><div class="sm"><b>Need urgent help?</b><small>Chat with us now!</small></div></button>`}
+function startSheet(txn){
+ sheet('How can we help?',`<label>Topic</label><select id="sc">${Object.entries(SCATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+ <label>Transaction ID (optional)</label><input id="stx" placeholder="e.g. TMK3F2A1B9XYZ" value="${esc(txn||'')}" autocapitalize="characters" autocomplete="off">
+ ${S.tx.length?`<div class="sub" style="margin-top:8px">Recent transactions</div><div class="rchips">${S.tx.map(t=>`<button class="chip2" onclick="$('stx').value='${t.id}'">${sm(t.kind)[0]} • ${fmt(t.amount)}</button>`).join('')}</div>`:''}
+ <div class="err" id="er"></div><button class="btn pri" onclick="act(this,startChat)">Start chat</button><div class="sub" style="margin-top:10px">${SAFE}</div>`)}
+async function startChat(){const r=await api('/api/support/start',{cat:val('sc'),txn:val('stx')});close();if(r.resumed)toast('Continuing your open chat');nav({n:'chat',id:r.id})}
+function support(id){go('help');startSheet(id)}
+
+// My Conversations
+function scPage(){app.innerHTML=`${topBar()}${pageHead('My Conversations')}<div class="cats" id="scf"></div><div id="scl"><div class="sk"></div><div class="sk"></div></div><div class="safe">${IC.lock}<b>Your conversations are safe with us.</b><span>We keep your information private and secure.</span></div>${navBar()}`;
+ supData().then(paintSC).catch(e=>{if($('scl'))$('scl').innerHTML=errCard(e.message)})}
+function paintSC(){if(!S.page||S.page.n!='sc'||!$('scl'))return;const l=S.sp.convs,f=S.scf||'all',n=s=>s=='all'?l.length:l.filter(c=>c.status==s).length;
+ $('scf').innerHTML=['all','active','waiting','resolved','closed'].map(s=>`<button class="${f==s?'on':''}" onclick="S.scf='${s}';paintSC()">${s=='all'?'All':CS[s][0]} (${n(s)})</button>`).join('');
+ const v=l.filter(c=>f=='all'||c.status==f);
+ $('scl').innerHTML=v.length?v.map(c=>`<button class="tc" onclick="nav({n:'chat',id:'${c.id}'})"><div class="tic ${c.human_at?'in':'bo'}">${IC[c.human_at?'headset':'bot']}</div><div class="tm"><b>${c.human_at?HUM:BOT}</b><small>${esc(c.prev||'')}</small><small>${SCATS[c.cat]||''} • ${c.id}</small></div><div class="ta"><small>${ago(c.last_msg)}</small>${spill(c.status)}${c.unread?`<em class="ub">${c.unread}</em>`:''}</div>${IC.chev}</button>`).join(''):`<div class="card"><div class="empty">${IC.chat}<b style="display:block;font-size:16px;margin:6px 0 4px">${l.length?'No conversations here.':'No conversations yet.'}</b>${l.length?'Try another filter.':'Start a live chat and it will show up here.'}<br><button class="btn pri" onclick="startSheet()">Start Live Chat</button></div></div>`}
+
+// FAQ
+async function faqPage(){app.innerHTML=`${topBar()}${pageHead('FAQ','Find quick answers to common questions')}<div class="sb"><input id="fq" type="search" placeholder="Search FAQs..." oninput="paintFaq()"></div><div id="fl"><div class="sk big"></div></div>${navBar()}`;
+ try{S.faq=await api('/api/faq');paintFaq()}catch(e){if($('fl'))$('fl').innerHTML=errCard(e.message)}}
+function paintFaq(){if(!$('fl')||!S.faq)return;const q=($('fq').value||'').toLowerCase().trim(),l=S.faq.filter(f=>!q||(f.q+' '+f.a).toLowerCase().includes(q));
+ $('fl').innerHTML=l.length?l.map(f=>`<details class="fq"><summary>${esc(f.q)}${IC.chev}</summary><p>${esc(f.a).replace(/\n/g,'<br>')}</p></details>`).join(''):`<div class="card"><div class="empty"><b style="display:block;font-size:16px;margin-bottom:4px">No matching questions.</b>Ask our support bot instead.<br><button class="btn pri" onclick="startSheet()">Start Live Chat</button></div></div>`}
+
+// Contact information (entered by the Super Admin, never invented)
+async function ctPage(){app.innerHTML=`${topBar()}${pageHead('Contact Information')}<div id="cb"><div class="sk big"></div></div>${navBar()}`;
+ try{await supData();const c=S.sp.contact||{},w=(c.whatsapp||'').replace(/\D/g,''),row=(i,t,v,h)=>v?`<a class="card ctr" href="${h}"><div class="sic c">${IC[i]}</div><div class="sm"><b>${t}</b><small>${esc(v)}</small></div>${IC.chev}</a>`:'';
+  const r=row('phone','Call us',c.phone,'tel:'+esc(c.phone||''))+row('chat','WhatsApp',c.whatsapp,'https://wa.me/'+w)+row('mail','Email',c.email,'mailto:'+esc(c.email||''))+(c.hours?`<div class="card"><div class="kv"><span>Support hours</span><b>${esc(c.hours)}</b></div></div>`:'');
+  $('cb').innerHTML=(r||`<div class="card"><div class="empty">Official contact details will appear here once the ICEsub team adds them. You can chat with us any time.</div></div>`)+`<div class="card"><div class="sub">${SAFE}</div></div>`}catch(e){$('cb').innerHTML=errCard(e.message)}}
+
+// ---------- the live chat screen ----------
+let C=null;const blobs={},loading={};
+function chatPage(id){
+ if(!C||C.id!=id)C={id,msgs:[],out:[],conv:null,last:0,rc:{d:0,r:0},lost:false,stars:0,loop:C&&C.loop,fm:''};
+ app.innerHTML=`<div class="chat"><div class="chh"><button class="rb dk" onclick="back()" aria-label="Back">${IC.back}</button><div class="chav" id="cha">${IC.bot}</div><div class="chi"><b id="chn">${BOT}</b><span id="chs"><i class="d2 wt"></i>Connecting...</span></div><button class="endb" id="che" onclick="endSheet()" hidden>End Chat</button></div><div id="chb"></div><div class="msgs" id="cm"></div><div id="cf"></div></div>`;
+ paintChat(true);if(!C.loop)chatLoop(id)}
+const wake=()=>C&&C.wake&&C.wake();
+async function chatLoop(id){C.loop=true;
+ while(S.me&&S.page&&S.page.n=='chat'&&S.page.id==id){
+  try{const r=await api(`/api/support/poll?c=${id}&after=${C.last}&seen=${document.hidden?0:1}`);
+   C.lost=false;let fresh=false;
+   for(const m of r.msgs){if(!C.msgs.some(x=>x.id==m.id)){C.msgs.push(m);if(m.who!='customer'&&C.conv)fresh=true}C.last=Math.max(C.last,m.id)}
+   C.out=C.out.filter(o=>!C.msgs.some(m=>m.mid==o.mid));C.rc=r.rc;C.conv=r.conv;
+   if(fresh&&navigator.vibrate)navigator.vibrate(40);
+   C.out.filter(o=>o.st=='failed'&&o.net).forEach(flush)}
+  catch(e){C.lost=true;if(e.status==401)break;if(e.status==404){toast('Conversation not found');break}}
+  paintChat();
+  await new Promise(res=>{C.wake=res;setTimeout(res,document.hidden?8000:C.lost?4000:1800)})}
+ C.loop=false}
+function statusLine(){const c=C.conv;if(C.lost)return['Connection lost. Reconnecting...','bad'];if(!c)return['Connecting...','wt'];
+ if(c.status=='waiting')return[c.pos?`Waiting for Agent • You are number ${c.pos}`:c.av=='away'?'Agents away • message saved':c.av=='offline'?'Team offline • message saved':'Waiting for Agent','wt'];
+ if(c.status=='active')return['Connected','on'];return[c.status=='resolved'?'Resolved':'Closed','off']}
+function mHtml(m,showChips){
+ if(m.who=='system')return `<div class="sys">${esc(m.body)}</div>`;
+ const me=m.who=='customer',loc=m.local;let body=m.body?`<div>${esc(m.body).replace(/\n/g,'<br>')}</div>`:'';
+ if(m.att)body=`<img class="ph" ${loc?'':`data-a="${m.att}"`} src="${loc?m.img:(blobs[m.att]||'')}" alt="Photo" onclick="zoom(this.src)">`+body;
+ if(me){const r=C.rc;let tk;
+  if(loc&&loc.st=='failed')tk=`<button class="rt" onclick="retry('${m.mid}')">Not sent. Tap to retry</button>`;
+  else if(loc&&!m.id)tk=loc.st=='sent'?`<span class="tk">${IC.t1}</span>`:`<span class="tk">${IC.clock}</span>`;
+  else tk=m.id<=r.r?`<span class="tk rd">${IC.t2}</span>`:m.id<=r.d?`<span class="tk">${IC.t2}</span>`:`<span class="tk">${IC.t1}</span>`;
+  return `<div class="mr r"><div class="mb"><div class="bb me">${body}</div><small class="ts">${hhmm(m.created)} ${tk}</small></div></div>`}
+ const chips=showChips&&m.meta&&m.meta.chips&&C.conv&&(C.conv.status=='waiting'||C.conv.status=='active')?`<div class="chips">${m.meta.chips.map(x=>`<button data-t="${esc(x)}" onclick="sendMsg(this.dataset.t)">${esc(x)}</button>`).join('')}</div>`:'';
+ return `<div class="mr l"><div class="av2 ${m.who}">${IC[m.who=='bot'?'bot':'headset']}</div><div class="mb"><small class="nm">${m.who=='bot'?BOT:HUM}</small><div class="bb">${body}</div><small class="ts">${hhmm(m.created)}</small>${chips}</div></div>`}
+function paintChat(force){if(!S.page||S.page.n!='chat'||!$('cm'))return;const c=C.conv,el=$('cm'),near=el.scrollHeight-el.scrollTop-el.clientHeight<140;
+ const pend=C.out.filter(o=>!C.msgs.some(m=>m.mid==o.mid)).map(o=>({local:o,who:'customer',body:o.body,att:o.img?'local':null,img:o.img,created:o.created,mid:o.mid}));
+ const all=[...C.msgs,...pend];let li=-1;all.forEach((m,i)=>{if(m.who!='system')li=i});
+ const sig=JSON.stringify([all.length,li,C.rc,c&&[c.status,c.typing],pend.map(p=>p.local.st),Object.keys(blobs).length]);
+ if(sig!=C.sig){C.sig=sig;el.innerHTML=all.map((m,i)=>mHtml(m,i==li)).join('')+(c&&c.typing?`<div class="mr l"><div class="av2 human">${IC.headset}</div><div class="mb"><div class="bb typ"><i></i><i></i><i></i></div><small class="nm">${HUM} is typing...</small></div></div>`:'');if(near||force)el.scrollTop=el.scrollHeight;loadImgs()}
+ const [t,k]=statusLine(),h=c&&c.human;$('chn').textContent=h?HUM:BOT;$('cha').innerHTML=IC[h?'headset':'bot'];$('chs').innerHTML=`<i class="d2 ${k}"></i>${esc(t)}`;
+ $('che').hidden=!c||(c.status!='waiting'&&c.status!='active');
+ let bn='';
+ if(C.lost)bn=`<div class="bn bad">Connection lost. Your messages will send when you are back online. <button onclick="wake()">Retry</button></div>`;
+ else if(c&&c.status=='waiting'&&c.pos)bn=`<div class="bn">You are number ${c.pos} in the queue. A human will join as soon as one is free. The bot can help meanwhile. <button onclick="endSheet()">Cancel request</button></div>`;
+ else if(c&&c.status=='waiting')bn=`<div class="bn">${c.av=='away'?'Our agents are away.':'Our human team is offline.'} Keep chatting with the bot or leave your message. A human will reply here later and we will notify you.</div>`;
+ if(C.bn!=bn){C.bn=bn;$('chb').innerHTML=bn}
+ const open=!c||c.status=='waiting'||c.status=='active',fm=open?'open':c.rated||C.skip?'done':'rate'+(c.canReopen?'r':'');
+ if(C.fm!=fm){C.fm=fm;$('cf').innerHTML=open?`<div class="cq" id="cq" hidden><button onclick="pick(1)">${IC.cam}<span>Photo</span></button><button onclick="pick(0)">${IC.img}<span>Screenshot</span></button></div><div class="cmp"><button class="ab" onclick="$('cq').hidden=!$('cq').hidden" aria-label="Attach">${IC.clip}</button><input id="ci" placeholder="Type a message..." maxlength="2000" enterkeyhint="send" autocomplete="off" oninput="typing()" onkeydown="if(event.key=='Enter')sendTxt()"><button class="sb2" onclick="sendTxt()" aria-label="Send">${IC.send}</button></div><input type="file" id="cfile" accept="image/*" hidden onchange="onFile(this)">`
+  :`<div class="cls"><b>This conversation is ${c.status}.</b>${fm.startsWith('rate')?`<div class="rate"><div class="sub">How was your support experience? (optional)</div><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star ${C.stars>=n?'on':''}" onclick="setStars(${n})" aria-label="${n} stars">${IC.star}</button>`).join('')}</div><textarea id="rc" rows="2" placeholder="Add a comment (optional)"></textarea><div class="two"><button class="btn gh" onclick="C.skip=true;paintChat()">Skip</button><button class="btn pri" style="margin-top:0" onclick="act(this,rateChat)">Submit</button></div></div>`:'<small>Thanks for your feedback.</small>'}<div class="two" style="margin-top:10px">${c.canReopen?`<button class="btn gh" onclick="act(this,reopenChat)">Reopen chat</button>`:''}<button class="btn pri" style="margin-top:0" onclick="startSheet()">Start new chat</button></div></div>`}}
+async function loadImgs(){document.querySelectorAll('img[data-a]').forEach(async im=>{const id=im.dataset.a;if(blobs[id]){if(im.getAttribute('src')!=blobs[id])im.src=blobs[id];return}if(loading[id])return;loading[id]=1;
+ try{const r=await fetch('/api/support/file?id='+id,{headers:{authorization:'Bearer '+localStorage.getItem('tk')}});if(!r.ok)throw 0;blobs[id]=URL.createObjectURL(await r.blob());C.sig=''}catch{delete loading[id]}
+ paintChat()})}
+function zoom(src){if(src)sheet('Photo',`<img class="pvi" src="${src}" alt="Photo">`)}
+function typing(){const t=Date.now();if(t-(C.tt||0)>2500){C.tt=t;api('/api/support/typing',{c:C.id}).catch(()=>{})}}
+function sendTxt(){const i=$('ci'),v=i.value.trim();if(!v)return;i.value='';sendMsg(v)}
+function sendMsg(text,img){if(!C||!C.conv||(C.conv.status!='waiting'&&C.conv.status!='active'))return;
+ const o={mid:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,9),body:text||'',img:img||null,st:'sending',created:Date.now()};C.out.push(o);paintChat(true);flush(o)}
+async function flush(o){if(o.busy)return;o.busy=true;o.st='sending';o.net=false;
+ try{await api('/api/support/send',{c:C.id,mid:o.mid,body:o.body,img:o.img});o.st='sent';wake()}
+ catch(e){o.st='failed';o.net=!e.status;if(e.status==409){toast('This conversation is closed');wake()}else if(e.status)toast(e.message)}
+ o.busy=false;C.sig='';paintChat()}
+function retry(mid){const o=C.out.find(x=>x.mid==mid);if(o)flush(o)}
+function pick(cam){const f=$('cfile');if(cam)f.setAttribute('capture','environment');else f.removeAttribute('capture');$('cq').hidden=true;f.click()}
+const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let w=im.width,h=im.height;const m=1280;if(Math.max(w,h)>m){const k=m/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>900000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}d.length>900000?rej():res(d)};im.onerror=rej;im.src=u});
+async function onFile(inp){const f=inp.files[0];inp.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('Please choose an image');
+ try{C.pv=await shrink(f);sheet('Send this image?',`<img class="pvi" src="${C.pv}" alt="Preview"><div class="two" style="margin-top:12px"><button class="btn gh" onclick="close()">Cancel</button><button class="btn pri" style="margin-top:0" onclick="close();sendMsg('',C.pv)">Send</button></div>`)}catch{toast('Could not read that image. Try another one.')}}
+function endSheet(){const c=C.conv;if(!c||(c.status!='waiting'&&c.status!='active'))return;const w=c.status=='waiting'&&!c.agent;
+ sheet(w?'Cancel your request?':'End this chat?',`<p class="sub">${w?'You will leave the queue. You can start a new chat any time.':'You can rate your experience afterwards. A resolved chat can be reopened for 7 days.'}</p><div class="two" style="margin-top:14px"><button class="btn gh" onclick="close()">Keep chatting</button><button class="btn pri" style="margin-top:0" onclick="act(this,endChat)">${w?'Cancel request':'End chat'}</button></div>`)}
+async function endChat(){await api('/api/support/end',{c:C.id});close();wake()}
+async function reopenChat(){await api('/api/support/reopen',{c:C.id});C.skip=false;wake()}
+function setStars(n){C.stars=n;document.querySelectorAll('.star').forEach((b,i)=>b.classList.toggle('on',i<n))}
+async function rateChat(){if(!C.stars)throw new Error('Choose 1 to 5 stars');await api('/api/support/rate',{c:C.id,stars:C.stars,comment:val('rc')});C.conv.rated=true;toast('Thanks for your feedback');paintChat()}
+// new replies show up on the Support tab even when the chat screen is closed
+setInterval(async()=>{if(!S.me||document.hidden||(S.page&&S.page.n=='chat'))return;try{const m=await api('/api/me'),o=S.me.chat_unread;S.me.main=m.main;S.me.exchange=m.exchange;S.me.chat_unread=m.chat_unread;if(o!=m.chat_unread){const n=document.querySelector('nav');if(n)n.outerHTML=navBar();if(S.tab=='help'&&!S.page)loadSup()}}catch{}},20000);
+
+// ---------- Profile ----------
+Object.assign(IC,Object.fromEntries(Object.entries({
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ pencil:'<path d="M4 20h4L19 9a2.800 2.800 0 00-4-4L4 16z"/><path d="M13.500 6.500l4 4"/>',
+ bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.500 10v8M14.500 10v8M19 10v8"/><path d="M3 21h18"/>',
+ doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>',
+ shield:'<path d="M12 3l8 3v6c0 4.500-3.200 8-8 9-4.800-1-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
+ logout:'<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+}).map(([k,v])=>[k,ic(v)])));
+const PM=[['pi','user','Personal Information','View and update your details'],['sp','shield','Security & Privacy','Manage your account security and privacy.'],['bk','bank','Bank Account','Manage your bank details.'],['wm','wallet','Wallet Management','Manage your wallet information and access wallet history.'],['hs','headset','Help & Support','Get help and contact ICEsub support.'],['tp','doc','Terms & Privacy','Terms of service and privacy policy.']];
+const SUBT={pi:['Personal Information','View and update your details'],sp:['Security & Privacy','Manage your account security and privacy.'],bk:['Bank Account','Manage your bank details.'],wm:['Wallet Management','Manage your wallet information and access wallet history.'],tp:['Terms & Privacy','Terms of service and privacy policy.']};
+const stLbl=s=>s=='active'?'Account Active':'Account '+String(s||'unknown').replace(/^./,c=>c.toUpperCase());
+const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+const avInner=()=>S.avUrl?`<img src="${S.avUrl}" alt="Profile picture">`:`<span class="ini">${esc(initials(S.me.name))}</span>`;
+function paintAv(){const e=$('avi');if(e)e.innerHTML=avInner()}
+async function loadAv(){if(!S.me.avatar){S.avUrl=null;S.avV=null;return paintAv()}if(S.avV==S.me.avatar&&S.avUrl)return paintAv();
+ try{const r=await fetch('/api/profile/avatar',{headers:{authorization:'Bearer '+localStorage.getItem('tk')}});if(!r.ok)throw 0;S.avUrl=URL.createObjectURL(await r.blob());S.avV=S.me.avatar}catch{S.avUrl=null}paintAv()}
+const walCard=k=>{const m=k=='main';return `<div class="wc"><div class="wi ${m?'':'pk'}">${IC[m?'wallet':'exch']}</div><div class="wb"><b>${m?'Main Wallet':'Exchange Wallet'}</b><strong>${bal(S.me[k])}</strong><button class="vh ${m?'':'pk'}" onclick="openHistory('${k}')">View History${IC.chev}</button></div></div>`};
+const hideBtn=()=>`<div class="pvr"><button onclick="S.hide=!S.hide;render()" aria-label="Show or hide balances">${S.hide?I.eyeoff:I.eye}<span>${S.hide?'Show balances':'Hide balances'}</span></button></div>`;
+function profilePage(){const m=S.me,ok=m.status=='active';
+ return `<div class="phd"><div class="phl">${logo}</div><h1>Profile</h1><button class="gear" onclick="nav({n:'set'})" aria-label="Settings">${IC.gear}</button></div>
+ <div class="pro"><button class="avb" onclick="avSheet()" aria-label="Change profile picture"><span class="av" id="avi">${avInner()}</span><i class="cmb">${IC.cam}</i></button><div class="pin"><div class="pnm"><h2>${esc(m.name)}</h2><button class="pen" onclick="nav({n:'pi'})" aria-label="Edit profile">${IC.pencil}</button></div>${m.username?`<div class="pun">@${esc(m.username)}</div>`:''}<span class="acc ${ok?'':'bad'}">${IC[ok?'check':'x']}${stLbl(m.status)}</span></div></div>
+ ${hideBtn()}<div class="pw">${walCard('main')}${walCard('exchange')}</div>
+ <div class="pm">${PM2.map(([k,i,t,s])=>`<button class="pr" onclick="pmGo('${k}')"><div class="pi">${IC[i]}</div><div class="ptx"><b>${t}</b><small>${s}</small></div>${IC.chev}</button>`).join('')}</div>
+ <button class="lo" onclick="logoutSheet()">${IC.logout}Log Out</button><div class="vtxt">ICEsub version 2.1</div>`}
+const pmGo=k=>k=='hs'?go('help'):nav({n:k});
+const soon=(i,t)=>`<div class="card"><div class="empty soonp"><div class="pi big">${IC[i]}</div><b>${t}</b>This section is being prepared and will be available soon.</div></div>`;
+// every menu item has its own destination page, ready to be expanded later
+function subPage(k){const [t,s]=SUBT[k],m=S.me;let b='';
+ if(k=='pi')b=`<div class="card">${[['Full name',m.name],['Username',m.username?'@'+m.username:'Not set'],['Phone number',m.phone],['Email',m.email||'Not set'],['Account status',stLbl(m.status)]].map(([a,v])=>`<div class="kv"><span>${a}</span><b>${esc(v)}</b></div>`).join('')}<div class="sub" style="margin-top:10px">Editing your details will be available soon.</div></div>
+  <div class="card"><h3>Refer a friend</h3><div class="kv"><span>Your referral code</span><b>${esc(m.ref_code||'')}</b></div><button class="btn pri" data-r="${esc(m.ref_code||'')}" onclick="navigator.clipboard.writeText(location.origin+'/?ref='+this.dataset.r+'#register').then(()=>toast('Invite link copied'))">Copy invite link</button></div>`;
+ else if(k=='sp')b=`<div class="card"><h3>Sign-in</h3>${S.bioOK?`<div class="kv"><span>Fingerprint login</span><button class="chip2" onclick="bioSheet()">${m.bio&&localStorage.getItem('bio')?'Turn off':'Turn on'}</button></div>`:'<div class="sub">Fingerprint login is not supported on this device.</div>'}</div>`+soon('shield','More security and privacy options');
+ else if(k=='bk')b=soon('bank','Bank Account');
+ else if(k=='wm')b=`${hideBtn()}<div class="pw">${walCard('main')}${walCard('exchange')}</div>`;
+ else b=soon('doc','Terms & Privacy');
+ app.innerHTML=`${topBar()}${pageHead(t,s)}${b}${navBar()}`}
+// profile picture
+function avSheet(){sheet('Profile picture',`<div class="avs"><button class="btn pri bi" onclick="pickAv(1)">${IC.cam}Take a photo</button><button class="btn gh bi" onclick="pickAv(0)">${IC.img}Choose from gallery</button>${S.me.avatar?`<button class="btn gh bi rm" onclick="act(this,rmAv)">${IC.trash}Remove photo</button>`:''}</div><div class="err" id="er"></div><input type="file" id="avf" accept="image/*" hidden onchange="onAv(this)">`)}
+function pickAv(cam){const f=$('avf');if(cam)f.setAttribute('capture','user');else f.removeAttribute('capture');f.click()}
+const sq=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,512,512);let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>500000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q)}d.length>500000?rej(new Error('That picture is too large')):res(d)};im.onerror=()=>rej(new Error('Could not read that picture'));im.src=u});
+async function onAv(inp){const f=inp.files[0];inp.value='';if(!f)return;if(!/^image\//.test(f.type)){$('er').textContent='Please choose an image.';return}
+ close();const e=$('avi');if(e)e.classList.add('ld');
+ try{const d=await sq(f),r=await api('/api/profile/avatar',{img:d});S.me.avatar=r.v;S.avUrl=d;S.avV=r.v;toast('Profile picture updated')}catch(x){toast(x.message||'Could not update the picture')}
+ if(e)e.classList.remove('ld');paintAv()}
+async function rmAv(){await api('/api/profile/avatar-remove',{});S.me.avatar=null;S.avUrl=null;S.avV=null;close();paintAv();toast('Profile picture removed')}
+// Log Out always asks first, then ends the session on the server
+function logoutSheet(){sheet('Log out?',`<div class="sub">You will need to sign in again to use ICEsub on this phone.</div><div class="err" id="er"></div><div class="two" style="margin-top:14px"><button class="btn gh" onclick="close()">Cancel</button><button class="btn pri" style="margin-top:0" onclick="act(this,doLogout)">Log Out</button></div>`)}
+async function doLogout(){await api('/api/logout',{});close();logout();toast('You have been logged out')}
+
+// ================= Dashboards: every feature is its own page with its own history =================
+Object.assign(IC,Object.fromEntries(Object.entries({
+ card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+ gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M8 8a2.500 2.500 0 010-5c2.500 0 4 2 4 5M16 8a2.500 2.500 0 000-5c-2.500 0-4 2-4 5"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
+ key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
+ finger:'<path d="M12 11v4M8 20c0-3 1-5 1-8a3 3 0 016 0c0 3-1 6-1 9M5 15a7 7 0 1114 0c0 2-.5 4-1 5M3 12a9 9 0 0118 0"/>',
+ mobile:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+ activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+ moon:'<path d="M20 14A8 8 0 019.500 4 8 8 0 1020 14z"/>'
+}).map(([k,v])=>[k,ic(v)])));
+const PM2=[['pi','user','Profile Information','View and update your details'],['sp','shield','Security & Privacy','Manage your account security and privacy.'],['bk','bank','Bank Account','Manage your bank details.'],['wm','wallet','Wallet Management','Manage your wallet information and access wallet history.'],['hs','headset','Help & Support','Get help and contact ICEsub support.'],['tp','doc','Terms & Privacy','Terms of service and privacy policy.'],['ref','gift','Referral Program','Invite friends and earn rewards.']];
+const bigBal=(t,k)=>`<div class="bbal"><small>${t}</small><strong>${bal(S.me[k])}</strong></div>`;
+const goBtn=(i,t,s,fn)=>`<button class="pr" onclick="${fn}"><div class="pi">${IC[i]}</div><div class="ptx"><b>${t}</b><small>${s}</small></div>${IC.chev}</button>`;
+const shell=(t,s,b)=>{app.innerHTML=`${topBar()}${pageHead(t,s)}${b}${navBar()}`};
+const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${esc(b)}</b></div>`;
+const cpBtn=v=>`<button class="chip2" data-v="${esc(v)}" onclick="navigator.clipboard.writeText(this.dataset.v).then(()=>toast('Copied'))">Copy</button>`;
+async function mini(id,url,row,empty,all){try{const r=await api(url),l=r.items||r;if(!$(id))return;$(id).innerHTML=l.length?l.map(row).join('')+(all?`<button class="more" onclick="${all}">View all${IC.chev}</button>`:''):`<div class="card"><div class="empty">${empty}</div></div>`}catch(e){if($(id))$(id).innerHTML=errCard(e.message)}}
+const PG={};
+// full-page list with its own paging (used by the history pages)
+function lp(key,fn,title,sub,url,row,empty,chips,f){S.lps=S.lps||{};const t=S.lps[key]={items:[],next:null,busy:false,err:'',loaded:false,f:f||{}}; // always loads fresh data when opened
+ shell(title,sub,`${chips?chips():''}<div id="lpl"></div>`);t.url=url;t.paint=()=>{if($('lpl'))$('lpl').innerHTML=listHtml(t,row,fn,empty,empty,'','Load More')};
+ loadList(t,url,{},true,t.paint)}
+const lpGo=(k,r)=>{const t=S.lps[k];loadList(t,t.url,{},r,t.paint)};
+
+// ---------- Fund Wallet ----------
+function fund(){nav({n:'fund'})}
+PG.fund=async()=>{shell('Fund Wallet','Add money to your Main Wallet',`${bigBal('Main Wallet balance','main')}<div class="card" id="fw"><div class="sk"></div></div><h3 class="sech2">Deposit history</h3><div id="fh"><div class="sk"></div></div>`);
+ try{paintFund(await api('/api/deposit/account'))}catch(e){if($('fw'))$('fw').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+ mini('fh','/api/history?wallet=main&type=deposits&limit=5',hRow,'No deposits yet.',"openHistory('main','deposits')")};
+// ---------- Exchange ----------
+function exch(){nav({n:'exch'})}
+// ---------- Services ----------
+function svc(id){nav({n:'svc',id})}
+PG.svc=pg=>{const s=S.sv.find(x=>x.id==pg.id);if(!s)return go('home');const [n,i,c,bg]=sm(s.id);
+ const f=x=>x.o?`<label>${x.l}</label><select id="f_${x.k}">${x.o.map(o=>`<option>${o}</option>`).join('')}</select>`:`<label>${x.l}</label><input id="f_${x.k}" type="${x.t||'text'}">`;
+ shell(s.name,'Paid from your Main Wallet',`${bigBal('Main Wallet balance','main')}<div class="card">${s.enabled?`${s.fields.map(f).join('')}${pinField}<div class="err" id="er"></div><button class="btn pri" onclick="act(this,()=>buySvc('${s.id}'))">Confirm and pay</button>${fpBtn("()=>buySvc('"+s.id+"')")}`:`<div class="empty soonp"><div class="pi big" style="background:${bg};color:${c}">${IC[i]}</div><b>${esc(s.name)} is coming soon</b>We will open it as soon as it is ready.</div>`}</div><h3 class="sech2">${esc(s.name)} history</h3><div id="sh2"><div class="sk"></div></div>`);
+ mini('sh2','/api/transactions?cat='+s.id+'&limit=5',tCard,'No '+esc(s.name)+' transactions yet.',"S.t=newT();S.t.cat='"+s.id+"';go('tx')")};
+async function buySvc(id){const s=S.sv.find(x=>x.id==id),b={service:id,...authB()};s.fields.forEach(x=>b[x.k]=val('f_'+x.k));const r=await api('/api/buy',b);toast(r.status=='success'?'Successful':r.status=='failed'?'Failed. Your wallet was refunded':'Pending. We are confirming it');await boot()}
+// ---------- Card (data card and airtime card, each with its own dashboard) ----------
+PG.card=()=>shell('Card','Data cards and airtime cards',`<div class="pm">${goBtn('globe','Data Card','Data cards',"nav({n:'cardd',t:'data'})")}${goBtn('phone','Airtime Card','Airtime cards',"nav({n:'cardd',t:'airtime'})")}</div>`);
+PG.cardd=pg=>{const d=pg.t=='data',n=d?'Data Card':'Airtime Card';shell(n,'Paid from your Main Wallet',`${bigBal('Main Wallet balance','main')}${soon(d?'globe':'phone',n)}<h3 class="sech2">${n} history</h3><div class="card"><div class="empty">No card purchases yet.</div></div>`)};
+// ---------- Wallet Management ----------
+PG.wm=async()=>{shell('Wallet Management','Manage your wallet information and access wallet history.',`${hideBtn()}<div id="wmb"><div class="sk big"></div></div>`);
+ try{const w=await api('/api/wallets');$('wmb').innerHTML=`<div class="card"><div class="rowb"><h3 style="margin:0">Main Wallet</h3>${IC.wallet}</div><div class="amt2">${bal(w.main.balance)}</div>${kv('Total money in',fmt(w.main.in))}${kv('Total money out',fmt(w.main.out))}<div class="sub" style="margin:8px 0">Pays for services and can be sent to other ICEsub users. It cannot be withdrawn to a bank account.</div><div class="two"><button class="btn pri bi" onclick="fund()">${IC.plus}Fund Wallet</button><button class="btn gh bi" onclick="S.wd={from:'main'};nav({n:'wd'})">${IC.exch}Transfer</button></div><button class="btn gh bi" style="margin-top:10px" onclick="openHistory('main')">${IC.history}Main Wallet history</button></div>
+ <div class="card"><div class="rowb"><h3 style="margin:0">Exchange Wallet</h3>${IC.exch}</div><div class="amt2">${bal(w.exchange.balance)}</div>${kv('Total exchange credits',fmt(w.exchange.total_credits))}${kv('Pending withdrawals',fmt(w.exchange.pending_withdrawals))}<div class="sub" style="margin:8px 0">Holds Ghana Cedis from verified Exchange payments. Withdraw to a bank account (paid by Admin), move to your Main Wallet, or send to another user.</div><div class="two"><button class="btn pri bi" onclick="exch()">${IC.exch}Exchange</button><button class="btn gh bi" onclick="S.wd={from:'exchange'};nav({n:'wd'})">${IC.up}Withdraw</button></div><div class="two" style="margin-top:10px"><button class="btn gh bi" onclick="S.wd={from:'exchange',to:'user'};nav({n:'wd'})">${IC.exch}Transfer</button><button class="btn gh bi" onclick="openHistory('exchange')">${IC.history}History</button></div></div>
+ <div class="pm">${goBtn('receipt','My Withdrawals','Withdrawal history',"nav({n:'wdh'})")}${goBtn('exch','Internal Transfers','Sent and received',"nav({n:'xfh'})")}</div>`}catch(e){$('wmb').innerHTML=errCard(e.message)}};
+// ---------- Withdraw / move / send ----------
+function withdraw(){nav({n:'wd'})}
+PG.wd=()=>{const w=S.wd=S.wd||{};w.from=w.from||'exchange';shell('Withdraw','Withdraw, move or send money',`<div class="pw"><div class="wc"><div class="wb"><b>Main Wallet</b><strong>${bal(S.me.main)}</strong></div></div><div class="wc"><div class="wb"><b>Exchange Wallet</b><strong>${bal(S.me.exchange)}</strong></div></div></div>
+ <div class="card"><label>Withdraw from</label><select id="wf" onchange="wdSet(1)"><option value="main">Main Wallet</option><option value="exchange">Exchange Wallet</option></select><label>Withdraw to</label><select id="wt" onchange="wdSet()"></select><div id="wdf"></div></div>
+ <div class="pm">${goBtn('receipt','My Withdrawals','Bank withdrawal history',"nav({n:'wdh'})")}${goBtn('exch','Internal Transfers','Sent and received',"nav({n:'xfh'})")}${goBtn('bank','Bank Accounts','Add or remove bank accounts',"nav({n:'bk'})")}</div>`);
+ $('wf').value=w.from;wdOpts();if([...$('wt').options].some(o=>o.value==w.to))$('wt').value=w.to;w.to=$('wt').value;wdForm()};
+function wdOpts(){$('wt').innerHTML=($('wf').value=='exchange'?'<option value="bank">Bank Account</option><option value="main">My Main Wallet</option>':'')+'<option value="user">Another User</option>'}
+function wdSet(f){const w=S.wd;w.from=$('wf').value;if(f)wdOpts();w.to=$('wt').value;wdForm()}
+async function wdForm(){const w=S.wd,el=$('wdf');
+ if(w.to=='bank'){el.innerHTML='<div class="sk"></div>';const l=await api('/api/bank-accounts').catch(()=>[]);w.banks=l;if(!$('wdf'))return;
+  el.innerHTML=l.length?`<label>Bank account</label><select id="wb">${l.map(b=>`<option value="${b.id}">${esc(b.bank_name)} •••• ${esc(b.acct_no.slice(-4))} ${b.verified?'(verified)':'(not verified)'}</option>`).join('')}</select><label>Amount (GH₵)</label><input id="am" type="number" inputmode="decimal" placeholder="Minimum 10"><div class="err" id="er"></div><div id="rv"></div><button class="btn pri" onclick="act(this,wdReview)">Review Withdrawal</button>`:`<div class="empty">Add a bank account first.<br><button class="btn pri" onclick="nav({n:'bk'})">Add bank account</button></div>`}
+ else if(w.to=='main')el.innerHTML=`<div class="sub">Move money from your Exchange Wallet into your own Main Wallet. Free and instant.</div><label>Amount (GH₵)</label><input id="am" type="number" inputmode="decimal"><div class="err" id="er"></div><div id="rv"></div><button class="btn pri" onclick="act(this,wdReview)">Review</button>`;
+ else el.innerHTML=`<div class="sub">Send money to another ICEsub user from your ${w.from=='main'?'Main':'Exchange'} Wallet. Free and instant. The money lands in their ${w.from=='main'?'Main':'Exchange'} Wallet.</div><label>Email, username or phone number</label><input id="rq" autocapitalize="none" autocomplete="off"><label>Amount (GH₵)</label><input id="am" type="number" inputmode="decimal"><div class="err" id="er"></div><div id="rv"></div><button class="btn pri" onclick="act(this,wdReview)">Review Transfer</button>`}
+async function wdReview(){const w=S.wd,amt=val('am');let rows,sub,fn;w.key='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+ if(w.to=='bank'){const p=await api('/api/withdraw/preview',{amount:amt}),b=w.banks.find(x=>x.id==val('wb'));w.req={url:'/api/withdraw',b:{amount:amt,bank_id:b.id}};rows=[['From','Exchange Wallet'],['To',b.bank_name+' • '+b.acct_no],['Account name',b.acct_name],['Requested amount',fmt(p.amount)],['Withdrawal fee',fmt(p.fee)],['Net amount to receive',fmt(p.net)]];sub='Admin pays this to your bank account by hand. It is not automatic.'}
+ else if(w.to=='main'){if(!(+amt>=1))throw new Error('Enter an amount of at least GH₵ 1');w.req={url:'/api/wallet/move',b:{amount:amt}};rows=[['From','Exchange Wallet'],['To','My Main Wallet'],['Amount',fmt(Math.round(amt*100))],['Fee','Free'],['You receive',fmt(Math.round(amt*100))]];sub='Instant.'}
+ else{const r=await api('/api/transfer/lookup',{q:val('rq')});if(!(+amt>=1))throw new Error('Enter an amount of at least GH₵ 1');w.req={url:'/api/transfer',b:{q:val('rq'),wallet:w.from,amount:amt}};rows=[['From',(w.from=='main'?'Main':'Exchange')+' Wallet'],['To',r.name+' (@'+r.username+')'],['Amount',fmt(Math.round(amt*100))],['Fee','Free'],['They receive',fmt(Math.round(amt*100))]];sub='Check the name carefully. Transfers cannot be undone.'}
+ $('rv').innerHTML=`<div class="rvw">${rows.map(([a,b])=>kv(a,b)).join('')}<div class="sub">${sub}</div>${pinField}<button class="btn b2" style="margin-top:10px" onclick="act(this,wdConfirm)">Confirm</button>${fpBtn('()=>wdConfirm()')}</div>`}
+async function wdConfirm(){const w=S.wd,r=await api(w.req.url,{...w.req.b,...authB(),key:w.key});await boot();toast(w.to=='bank'?'Withdrawal request sent':'Done');
+ $('wdf')&&($('wdf').innerHTML=`<div class="empty soonp"><div class="pi big" style="background:#d8f5e3;color:var(--ok)">${IC.check}</div><b>${w.to=='bank'?'Withdrawal request received':'Successful'}</b>Reference ${esc(r.id||'')}<br><button class="btn gh" style="margin-top:10px" onclick="nav({n:'${w.to=='bank'?'wdh':'xfh'}'})">View history</button></div>`)}
+// withdrawal history and details
+const WS={pending:['Pending','clock','pending'],approved:['Processing','clock','pending'],processing:['Processing','clock','pending'],paid:['Paid','check','success'],rejected:['Rejected','x','failed'],failed:['Failed','x','failed']};
+const wst=s=>{const [l,i,c]=WS[s]||[s,'clock','pending'];return `<span class="st ${c}">${IC[i]}${l}</span>`};
+const wdRow=x=>`<button class="tc" onclick="nav({n:'wdd',id:'${x.id}'})"><div class="tic hold">${IC.up}</div><div class="tm"><b>${fmt(x.amount)}</b><small>${esc(x.method)} • ${esc(x.id)}</small><small>${dt(x.created)}</small></div><div class="ta"><b>${fmt(x.net)}</b><small>after ${fmt(x.fee)} fee</small>${wst(x.status)}</div>${IC.chev}</button>`;
+const lpWdh=r=>lpGo('wdh',r),lpXfh=r=>lpGo('xfh',r),lpRef=r=>lpGo('ref',r);
+PG.wdh=()=>lp('wdh','lpWdh','My Withdrawals','Your bank withdrawal requests','/api/withdrawals',wdRow,'No withdrawals yet.');
+PG.wdd=async pg=>{shell('Withdrawal Details','',`<div id="pb"><div class="sk big"></div></div>`);
+ try{const x=await api('/api/withdrawal?id='+encodeURIComponent(pg.id));const rows=[['Withdrawal ID',x.id],['Amount requested',fmt(x.amount)],['Fee',fmt(x.fee)],['Net amount',fmt(x.net)],['Destination',x.method+' • '+x.account],['Date and time',dt(x.created)],['Status',(WS[x.status]||[x.status])[0]],['Payment reference',x.payref||'Not paid yet']];if(x.note)rows.push(['Note',x.note]);
+  window._rc={title:'Withdrawal Receipt',rows:rows.filter(r=>r[0]!='Note'),name:'icesub-withdrawal-'+x.id};
+  $('pb').innerHTML=`<div class="card dc"><div class="tic hold">${IC.up}</div><h2>Bank withdrawal</h2><div class="amt2">${fmt(x.amount)}</div>${wst(x.status)}</div><div class="card">${rows.map(([a,b])=>kv(a,b)).join('')}</div><div class="acts">${actBtns(x.id,'Receipt')}</div>`}catch(e){$('pb').innerHTML=errCard(e.message)}};
+// internal transfer history and details
+const xfRow=x=>{S.xfc=S.xfc||{};S.xfc[x.id]=x;const rc=x.dir=='received';return `<button class="tc" onclick="nav({n:'xfd',id:'${x.id}'})"><div class="tic ${rc?'in':'out'}">${IC[x.dir=='move'?'exch':rc?'down':'up']}</div><div class="tm"><b>${x.dir=='move'?'Exchange to Main Wallet':(rc?'From ':'To ')+esc(x.name||'')}</b><small>${x.username?'@'+esc(x.username)+' • ':''}${x.wallet=='main'?'Main':'Exchange'} Wallet</small><small>${dt(x.created)}</small></div><div class="ta"><b class="${rc?'in':'out'}">${rc?'+':'-'}${fmt(x.amount)}</b><span class="st success">${IC.check}Successful</span></div>${IC.chev}</button>`};
+PG.xfh=()=>lp('xfh','lpXfh','Internal Transfers','Money you sent and received','/api/transfers',xfRow,'No transfers yet.',()=>`<div class="cats">${[['','All'],['sent','Sent'],['received','Received']].map(([k,l])=>`<button class="${(S.xfdir||'')==k?'on':''}" onclick="S.xfdir='${k}';PG.xfh()">${l}</button>`).join('')}</div>`,S.xfdir?{dir:S.xfdir}:{});
+PG.xfd=pg=>{const x=(S.xfc||{})[pg.id];if(!x)return back();const rc=x.dir=='received',rows=[['Reference',x.id],['Type',x.dir=='move'?'Exchange to Main Wallet':rc?'Transfer received':'Transfer sent'],...(x.name?[[rc?'From':'To',x.name+' (@'+x.username+')']]:[]),['Wallet',(x.wallet=='main'?'Main':'Exchange')+' Wallet'],['Amount',fmt(x.amount)],['Fee','Free'],['Date and time',dt(x.created)],['Status','Successful']];
+ window._rc={title:'Transfer Receipt',rows,name:'icesub-transfer-'+x.id};shell('Transfer Details','',`<div class="card dc"><div class="tic ${rc?'in':'out'}">${IC[x.dir=='move'?'exch':rc?'down':'up']}</div><div class="amt2 ${rc?'in':'out'}">${rc?'+':'-'}${fmt(x.amount)}</div><span class="st success">${IC.check}Successful</span></div><div class="card">${rows.map(([a,b])=>kv(a,b)).join('')}</div><div class="acts">${actBtns(x.id,'Receipt')}</div>`)};
+// ---------- Bank accounts ----------
+PG.bk=async()=>{shell('Bank Account','Manage your bank details.',`<div id="bkl"><div class="sk"></div></div><div class="card"><h3>Add a bank account</h3><div id="bka"><div class="sk"></div></div></div>`);
+ const paint=async()=>{try{const l=await api('/api/bank-accounts');$('bkl').innerHTML=l.length?l.map(b=>`<div class="card"><div class="rowb"><b>${esc(b.bank_name)}</b>${b.verified?`<span class="st success">${IC.check}Verified</span>`:`<span class="st pending">${IC.clock}Not verified</span>`}</div>${kv('Account number',b.acct_no)}${kv('Account name',b.acct_name)}<button class="btn gh bi rm" style="margin-top:8px" onclick="act(this,()=>rmBank('${b.id}'))">${IC.trash}Remove</button></div>`).join(''):'<div class="card"><div class="empty">No bank account saved yet. Add one when you want to withdraw.</div></div>'}catch(e){$('bkl').innerHTML=errCard(e.message)}};
+ window._bkPaint=paint;paint();
+ try{const bs=(await api('/api/banks')).banks;$('bka').innerHTML=`${bs.length?`<label>Bank</label><select id="bkb">${bs.map(b=>`<option value="${esc(b.code)}">${esc(b.name)}</option>`).join('')}</select>`:`<label>Bank name</label><input id="bkn" placeholder="e.g. GCB Bank">`}<label>Account number</label><input id="bkno" inputmode="numeric"><label>Account name</label><input id="bkac"><div class="err" id="er"></div><button class="btn pri" onclick="act(this,addBank)">Save bank account</button><div class="sub" style="margin-top:8px">We check the account with the bank where we can. Only you and ICEsub finance staff can see these details.</div>`}catch(e){$('bka').innerHTML=errCard(e.message)}};
+async function addBank(){const sel=$('bkb'),b={acct_no:val('bkno'),acct_name:val('bkac')};if(sel){b.bank_code=sel.value;b.bank_name=sel.options[sel.selectedIndex].text}else b.bank_name=val('bkn');const r=await api('/api/bank-accounts/add',b);toast(r.verified?'Account saved and verified':'Account saved. Not verified yet');PG.bk()}
+async function rmBank(id){await api('/api/bank-accounts/remove',{id});toast('Removed');window._bkPaint()}
+// ---------- Referral ----------
+const rrTxt=r=>r.type=='percent'?r.value+'%'+(r.max?' (up to GH₵ '+r.max+')':''):'GH₵ '+r.value;
+const RS={registered:['Registered','clock','pending'],pending_qualification:['Pending Qualification','clock','pending'],qualified:['Qualified','check','act'],reward_pending:['Reward Pending','clock','pending'],rewarded:['Rewarded','check','success'],rejected:['Rejected','x','failed']};
+const rst=s=>{const [l,i,c]=RS[s]||[s,'clock','pending'];return `<span class="st ${c}">${IC[i]}${l}</span>`};
+const refRow=x=>`<div class="tc"><div class="tic in">${IC.user}</div><div class="tm"><b>${esc(x.name)}</b><small>Registered ${dt(x.registered)}</small>${x.qualified_amount?`<small>Qualified amount ${fmt(x.qualified_amount)}</small>`:''}${x.reward!=null?`<small>Reward ${fmt(x.reward)} • ${dt(x.reward_date)}</small>`:''}</div><div class="ta">${rst(x.status)}</div></div>`;
+PG.ref=async()=>{shell('Referral Program','Invite friends and earn rewards.',`<div id="rb"><div class="sk big"></div></div>`);
+ try{const r=await api('/api/referral'),s=r.stats,R=r.rules,w=R.wallet=='main'?'Main':'Exchange';
+  const rule=!r.enabled?'The referral program is not active right now.':`You earn ${rrTxt(R.referrer)} ${R.mode=='registration'?'when a friend you invite registers':R.mode=='deposit'?`when a friend you invite deposits${R.min_deposit?' at least GH₵ '+R.min_deposit:''}${R.deposit_rule=='cumulative'?' in total':R.deposit_rule=='first'?' (first deposit)':''}`:`when a friend registers and deposits${R.min_deposit?' at least GH₵ '+R.min_deposit:''}`}. ${+R.referred.value?`Your friend gets ${rrTxt(R.referred)}. `:''}Rewards go to your ${w} Wallet.${R.end?' Campaign ends '+new Date(R.end).toLocaleDateString('en-GB')+'.':''}`;
+  $('rb').innerHTML=`<div class="card"><label>My referral code</label><div class="kin2"><b class="rcode">${esc(r.code)}</b>${cpBtn(r.code)}</div><label>My referral link</label><div class="kin2"><span class="rlink">${esc(r.link)}</span>${cpBtn(r.link)}</div><button class="btn pri bi" onclick="shareRef('${esc(r.link)}')">${IC.share}Share Referral Link</button><div class="sub" style="margin-top:8px">${esc(rule)}</div></div>
+  <div class="sum rsum"><div class="s1">${IC.user}<b>Total</b><strong>${s.total}</strong></div><div class="s2">${IC.check}<b>Successful</b><strong>${s.successful}</strong></div><div class="s3">${IC.clock}<b>Pending</b><strong>${s.pending}</strong></div><div class="s4">${IC.gift}<b>Qualified</b><strong>${s.qualified}</strong></div></div>
+  <div class="card">${kv('Total referral earnings',fmt(s.earnings))}${kv('Available referral rewards',fmt(s.available))}${kv('Paid referral rewards',fmt(s.paid))}</div>
+  <h3 class="sech2">Referral history</h3><div id="rh"><div class="sk"></div></div>`;
+  mini('rh','/api/referral/history',refRow,'No one has used your code yet.');
+ }catch(e){$('rb').innerHTML=errCard(e.message)}};
+async function shareRef(l){const d={title:'ICEsub',text:'Join me on ICEsub: data, airtime, bills and more.',url:l};if(navigator.share)navigator.share(d).catch(()=>{});else navigator.clipboard.writeText(l).then(()=>toast('Link copied'))}
+PG.refh=()=>lp('ref','lpRef','Referral History','People you referred','/api/referral/history',refRow,'No referrals yet.');
+// ---------- Profile information (name, username, email, phone) ----------
+PG.pi=()=>{const m=S.me;shell('Profile Information','View and update your details',`<div class="card"><div class="rowb"><b>Profile picture</b><button class="chip2" onclick="avSheet()">Change</button></div></div><div class="card"><label>Full name</label><input id="pn1" value="${esc(m.name)}"><label>Username</label><input id="pn2" value="${esc(m.username||'')}" autocapitalize="none"><label>Email address</label><input id="pn3" type="email" value="${esc(m.email||'')}" autocapitalize="none"><label>Phone number</label><input id="pn4" inputmode="tel" value="${esc(m.phone)}"><label>Current password <small>(needed only to change username, email or phone)</small></label><input id="pn5" type="password" autocomplete="current-password"><div class="err" id="er"></div><button class="btn pri" onclick="act(this,saveProfile)">Save changes</button><div class="sub" style="margin-top:8px">Your password and Transaction PIN are changed in Security & Privacy.</div></div><div class="card"><div class="kv"><span>Account status</span><b>${stLbl(m.status)}</b></div></div>`)};
+async function saveProfile(){const r=await api('/api/profile/update',{name:val('pn1'),username:val('pn2'),email:val('pn3'),phone:val('pn4'),password:val('pn5')});Object.assign(S.me,{name:r.name,username:r.username,email:r.email,phone:r.phone});toast('Profile updated');PG.pi()}
+// ---------- Security & Privacy ----------
+PG.sp=()=>shell('Security & Privacy','Manage your account security and privacy.',`<div class="pm">${goBtn('key','Change Transaction PIN','Use your current PIN to set a new one',"nav({n:'pin'})")}${goBtn('lock','Change Password','Update your login password',"nav({n:'pw'})")}
+ ${S.bioOK?goBtn('finger','Fingerprint Login',(S.me.bio&&localStorage.getItem('bio')?'On. Tap to turn off':'Off. Tap to turn on')+'. Password login always works.','bioSheet()'):goBtn('finger','Fingerprint Login','Not available on this phone',"toast('This phone does not support fingerprint login')")}
+ ${S.bioOK&&localStorage.getItem('bio')?goBtn('finger','Confirm purchases with fingerprint',(localStorage.getItem('biotx')=='1'?'On. ':'Off. ')+'Transaction PIN still works.','toggleBioTx()'):goBtn('finger','Confirm purchases with fingerprint','Turn on Fingerprint Login first. Transaction PIN still works.','toggleBioTx()')}${goBtn('mobile','Registered Devices','Review and remove devices',"nav({n:'dev'})")}${goBtn('shield','Login Security','Your account protection',"nav({n:'ls'})")}${goBtn('activity','Security Activity','Recent security events',"nav({n:'sa'})")}${goBtn('doc','Privacy Policy','How we handle your data',"nav({n:'doc',k:'privacy'})")}${goBtn('doc','Terms & Conditions','Terms of service',"nav({n:'doc',k:'terms'})")}</div>`);
+PG.pin=()=>shell('Change Transaction PIN','Your PIN is stored securely and never shown',`<div class="card"><label>Current PIN</label><input id="p1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><label>New PIN</label><input id="p2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><label>Confirm new PIN</label><input id="p3" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="err" id="er"></div><button class="btn pri" onclick="act(this,savePin)">Change PIN</button></div>`);
+async function savePin(){if(val('p2')!=val('p3'))throw new Error('The new PINs do not match');await api('/api/security/pin',{current:val('p1'),next:val('p2')});toast('Transaction PIN changed');back()}
+PG.pw=()=>shell('Change Password','Use at least 8 characters with letters and numbers',`<div class="card"><label>Current password</label><input id="w1" type="password" autocomplete="current-password"><label>New password</label><input id="w2" type="password" autocomplete="new-password"><label>Confirm new password</label><input id="w3" type="password" autocomplete="new-password"><div class="err" id="er"></div><button class="btn pri" onclick="act(this,savePw)">Change password</button><div class="sub" style="margin-top:8px">Other phones will be signed out.</div></div>`);
+async function savePw(){if(val('w2')!=val('w3'))throw new Error('The new passwords do not match');const r=await api('/api/security/password',{current:val('w1'),next:val('w2')});if(r.token)localStorage.setItem('tk',r.token);toast('Password changed');back()}
+PG.dev=async()=>{shell('Registered Devices','Phones that are signed in to your account',`<div id="dv"><div class="sk big"></div></div>`);
+ try{const l=await api('/api/security/devices');$('dv').innerHTML=l.map(d=>`<div class="card"><div class="rowb"><b>${esc(d.name)}</b>${d.current?'<span class="st success">This phone</span>':''}</div>${kv('Type',d.type)}${kv('Last active',dt(d.last_active))}${kv('Registered',dt(d.created))}${d.current?'':`<button class="btn gh bi rm" style="margin-top:8px" onclick="act(this,()=>rmDev('${esc(d.id)}'))">${IC.trash}Remove device</button>`}</div>`).join('')||'<div class="card"><div class="empty">No devices yet.</div></div>'}catch(e){$('dv').innerHTML=errCard(e.message)}};
+async function rmDev(id){await api('/api/security/device-remove',{id});toast('Device removed');PG.dev()}
+const SEV={pin_changed:'Transaction PIN changed',password_changed:'Password changed',device_added:'New device registered',device_removed:'Device removed',profile_changed:'Profile details changed',bank_added:'Bank account added'};
+PG.sa=()=>{shell('Security Activity','Recent security events on your account',`<div id="sab"><div class="sk big"></div></div>`);
+ mini('sab','/api/security/activity',x=>`<div class="tc"><div class="tic in">${IC.shield}</div><div class="tm"><b>${SEV[x.kind]||esc(x.kind)}</b>${x.detail?`<small>${esc(x.detail)}</small>`:''}<small>${dt(x.created)}</small></div></div>`,'No security events yet.')};
+PG.doc=async pg=>{const t=pg.k=='terms'?'Terms & Conditions':'Privacy Policy';shell(t,'ICEsub',`<div id="dcb"><div class="sk big"></div></div>`);
+ try{const d=await api('/api/docs'),x=d[pg.k];$('dcb').innerHTML=x?`<div class="card doc">${esc(x).replace(/\n/g,'<br>')}</div>`:`<div class="card"><div class="empty">${t} will be published here soon.</div></div>`}catch(e){$('dcb').innerHTML=errCard(e.message)}};
+PG.tp=()=>shell('Terms & Privacy','Terms of service and privacy policy.',`<div class="pm">${goBtn('shield','Privacy Policy','How we handle your data',"nav({n:'doc',k:'privacy'})")}${goBtn('doc','Terms & Conditions','Terms of service',"nav({n:'doc',k:'terms'})")}</div>`);
+// ---------- Settings (gear icon on Profile) ----------
+const PREF0={theme:'light',text:'normal',motion:false};
+const prefs=()=>({...PREF0,...JSON.parse(localStorage.getItem('prefs')||'{}')});
+function applyPrefs(){const p=prefs(),h=document.documentElement,dark=p.theme=='dark'||(p.theme=='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);h.classList.toggle('dark',!!dark);h.classList.toggle('rm',!!p.motion);h.style.zoom={small:.92,normal:1,large:1.12}[p.text]||1}
+function setPref(k,v){localStorage.setItem('prefs',JSON.stringify({...prefs(),[k]:v}));applyPrefs();PG.set()}
+function clearCache(){const keep=['tk','bio','nobio','prefs','did'];Object.keys(localStorage).forEach(k=>{if(!keep.includes(k))localStorage.removeItem(k)});sessionStorage.clear();S.avUrl=null;S.avV=null;S.lps={};toast('Temporary data cleared')}
+applyPrefs();
+Object.assign(PG,{});
+// ================= Fingerprint confirmation, Exchange, languages =================
+const fpOn=()=>S.bioOK&&!!localStorage.getItem('bio')&&localStorage.getItem('biotx')=='1';
+async function bioConfirm(){const id=localStorage.getItem('bio');let ch;
+ try{ch=(await api('/api/bio/challenge',{id})).challenge}catch(e){if(/not set up/.test(e.message))localStorage.removeItem('bio');throw e}
+ let a;try{a=await navigator.credentials.get({publicKey:{challenge:fromB64u(ch),rpId:location.hostname,allowCredentials:[{type:'public-key',id:fromB64u(id)}],userVerification:'required',timeout:60000}})}catch{throw new Error('Fingerprint not confirmed. Use your PIN.')}
+ return (await api('/api/bio/confirm',{id,authData:toB64u(a.response.authenticatorData),clientDataJSON:toB64u(a.response.clientDataJSON),sig:toB64u(a.response.signature)})).bt}
+const authB=()=>S.bt?{bt:S.bt}:{pin:val('pin')};
+async function fpGo(fn){S.bt=await bioConfirm();try{await fn()}finally{S.bt=null}}
+const fpBtn=fn=>fpOn()?`<button class="btn gh bi" style="margin-top:8px" onclick="act(this,()=>fpGo(${fn}))">${IC.finger}Confirm with fingerprint</button>`:'';
+function toggleBioTx(){if(!S.bioOK||!localStorage.getItem('bio'))return toast('Turn on Fingerprint Login first');const on=localStorage.getItem('biotx')=='1';localStorage.setItem('biotx',on?'0':'1');PG.sp();toast(on?'Fingerprint confirmation is off':'Fingerprint confirmation is on')}
+// ---------- Exchange (rate from Flutterwave, locked quote, fee shown first) ----------
+PG.exch=async()=>{shell('Exchange','Pay in a foreign currency, receive Ghana Cedis',`${bigBal('Exchange Wallet balance','exchange')}<div class="card" id="exs"><div class="sk"></div></div><div class="card" id="ef"><div class="sk"></div></div><h3 class="sech2">Exchange history</h3><div id="eh"><div class="sk"></div></div>`);
+ try{const [r,w]=await Promise.all([api('/api/exchange/rates'),api('/api/wallets')]);S.ex=r;
+  $('exs').innerHTML=kv('Pending withdrawals',fmt(w.exchange.pending_withdrawals))+kv('Total exchange credits',fmt(w.exchange.total_credits))+`<div class="two" style="margin-top:8px"><button class="btn gh bi" onclick="withdraw()">${IC.up}Withdraw</button><button class="btn gh bi" onclick="openHistory('exchange','exchange')">${IC.history}History</button></div>`;
+  $('ef').innerHTML=r.enabled&&r.currencies.length?`<label>Currency you will pay with</label><select id="cu">${r.currencies.map(c=>`<option>${c.code}</option>`).join('')}</select><label>Amount</label><input id="am" type="number" inputmode="decimal"><div class="err" id="er"></div><div id="qb"></div><button class="btn pri" onclick="act(this,quote)">Get quote</button>`:'<div class="empty">Exchange is not open yet. Please check back soon.</div>'}catch(e){if($('ef'))$('ef').innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+ mini('eh','/api/history?wallet=exchange&type=exchange&limit=5',hRow,'No exchange credits yet.',"openHistory('exchange','exchange')")};
+async function quote(){const q=await api('/api/exchange/quote',{currency:val('cu'),amount:val('am')});S.q=q;
+ $('qb').innerHTML=`<div class="rvw">${[['You pay with',q.currency],['Amount to convert',q.amount+' '+q.currency],['Exchange rate (Flutterwave)','1 '+q.currency+' = GH₵ '+q.rate],['Exchange fee',q.fee+' '+q.currency],['Total payment',q.total+' '+q.currency],['You receive in Exchange Wallet',fmt(q.ghs)],['Quote valid until',new Date(q.exp).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})]].map(([a,b])=>kv(a,b)).join('')}<div class="sub">This quote is locked for 10 minutes. The Ghana Cedis are added to your Exchange Wallet only after Flutterwave confirms your payment.</div>${pinField}<button class="btn b2" style="margin-top:10px" onclick="act(this,payExchange)">Pay now</button>${fpBtn('()=>payExchange()')}</div>`}
+async function payExchange(){if(!S.q||S.q.exp<Date.now())throw new Error('This quote has expired. Get a new quote.');const r=await api('/api/exchange/pay',{quote:S.q.id,...authB()});location.href=r.link}
+// ---------- Login Security with real data ----------
+PG.ls=async()=>{shell('Login Security','Your account protection',`<div id="lsb"><div class="sk big"></div></div>`);
+ try{const o=await api('/api/security/overview'),l=o.last_login;$('lsb').innerHTML=`<div class="card">${kv('Last login',l?dt(l.created):'Not recorded yet')}${kv('Last login method',l?(l.method=='fingerprint'?'Fingerprint':'Password'):'Not recorded yet')}${l&&l.device?kv('Last login device',l.device):''}${kv('Signed in on this phone since',dt(o.signed_in_at))}${kv('Registered devices',String(o.devices))}${kv('Transaction PIN',o.pin_locked?'Locked. Contact support':o.pin_set?'Set':'Not set')}${kv('Protection',o.pw_paused_until?'Login is paused until '+new Date(o.pw_paused_until).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Login pauses for 15 minutes after 5 wrong passwords')}</div>`}catch(e){$('lsb').innerHTML=errCard(e.message)}};
+// ---------- Languages (English, Hausa, Yoruba) and notification preferences ----------
+const LANGS={en:'English',ha:'Hausa',yo:'Yoruba'};
+const DICT={ha:{'Home':'Gida','Transaction':"Mu'amala",'Support':'Taimako','Profile':'Asusu','Total Wallet Balance':'Jimillar Kuɗin Wallet','Main Wallet':'Babban Wallet','Exchange Wallet':'Wallet na Musaya','Fund Wallet':'Saka Kuɗi a Wallet','History':'Tarihi','Quick Actions':'Ayyuka Cikin Sauri','Deposit':'Saka Kuɗi','Withdraw':'Cire Kuɗi','Exchange':'Musaya','All Services':'Dukkan Ayyuka','Everything you need in one place.':'Duk abin da kake buƙata a wuri ɗaya.','Data Bundle':'Data','Airtime':'Kuɗin Kira','Electricity':'Wutar Lantarki','Water Bills':'Kuɗin Ruwa','Cable TV':'Talabijin (TV)','Education / Exam PIN':'Ilimi / PIN na Jarrabawa','Bulk SMS':'Saƙonni (SMS) da Yawa','Card':'Kati','Referral':'Gayyata','Recent Transactions':"Mu'amalolin Kwanan Nan",'View All':'Duba Duka','Profile Information':'Bayanan Asusu','Security & Privacy':'Tsaro da Sirri','Bank Account':'Asusun Banki','Wallet Management':'Sarrafa Wallet','Help & Support':'Taimako','Terms & Privacy':'Sharuɗɗa da Sirri','Referral Program':'Shirin Gayyata','Log Out':'Fita','Settings':'Saituna','Appearance & Theme':'Kamanni da Launi','Light':'Haske','Dark':'Duhu','System':'Tsarin Waya','Display & Accessibility':'Nuni da Sauƙin Amfani','Text size':'Girman rubutu','Small':'Ƙarami','Normal':'Daidai','Large':'Babba','Reduce motion':'Rage motsi','Language':'Harshe','Notification Preferences':'Zaɓin Sanarwa','App Information':'Bayanin App','Data & Storage':'Bayanai da Ajiya','Cancel':'Soke','Confirm':'Tabbatar','Save changes':'Ajiye canje-canje','Copy':'Kwafi','Successful':'An yi nasara','Pending':'Ana jira','Failed':'Ya gaza','Processing':'Ana aiwatarwa','Start Live Chat':'Fara Tattaunawa','My Conversations':'Tattaunawata','Frequently Asked Questions':'Tambayoyin da Ake Yawan Yi','Contact Information':'Bayanin Tuntuɓa','Support Center':'Cibiyar Taimako','How can we help you today?':'Yaya za mu taimake ka yau?','Withdraw':'Cire Kuɗi','Transfer':'Aika Kuɗi','Referral History':'Tarihin Gayyata','Registered Devices':'Na\'urorin da aka Yi Rijista','Login Security':'Tsaron Shiga','Security Activity':'Ayyukan Tsaro','Change Password':'Canza Password','Change Transaction PIN':'Canza PIN na Mu\'amala'},
+ yo:{'Home':'Ile','Transaction':'Iṣowo','Support':'Atilẹyin','Profile':'Profaili','Total Wallet Balance':'Apapọ Owo Wallet','Main Wallet':'Wallet Akọkọ','Exchange Wallet':'Wallet Paṣipaarọ','Fund Wallet':'Fi Owo Sí Wallet','History':'Itan','Quick Actions':'Awọn Iṣe Kiakia','Deposit':'Fi Owo Sílẹ̀','Withdraw':'Yọ Owo','Exchange':'Paṣipaarọ','All Services':'Gbogbo Awọn Iṣẹ','Everything you need in one place.':'Gbogbo ohun tí o nílò ní ibì kan.','Data Bundle':'Data','Airtime':'Airtime','Electricity':'Iná Mọ̀nàmọ́ná','Water Bills':'Owo Omi','Cable TV':'TV','Education / Exam PIN':'Ẹ̀kọ́ / PIN Ìdánwò','Bulk SMS':'SMS Púpọ̀','Card':'Káàdì','Referral':'Ìkànsí','Recent Transactions':'Awọn Iṣowo Aipẹ','View All':'Wo Gbogbo','Profile Information':'Alaye Profaili','Security & Privacy':'Aabo àti Àṣírí','Bank Account':'Àkáǹtì Báńkì','Wallet Management':'Ìṣàkóso Wallet','Help & Support':'Ìrànlọ́wọ́','Terms & Privacy':'Àwọn Òfin àti Àṣírí','Referral Program':'Ètò Ìkànsí','Log Out':'Jáde','Settings':'Ètò','Appearance & Theme':'Ìrísí àti Àwọ̀','Light':'Ìmọ́lẹ̀','Dark':'Òkùnkùn','System':'Ti Fóònù','Display & Accessibility':'Ìfihàn àti Ìrọ̀rùn Lílò','Text size':'Iwọn ọ̀rọ̀','Small':'Kékeré','Normal':'Déédéé','Large':'Ńlá','Reduce motion':'Dín ìṣípò kù','Language':'Èdè','Notification Preferences':'Ìfẹ́ Ìkìlọ̀','App Information':'Alaye App','Data & Storage':'Data àti Ibi Ìpamọ́','Cancel':'Fagilee','Confirm':'Jẹ́rìísí','Save changes':'Fi àwọn àyípadà pamọ́','Copy':'Daakọ','Successful':'Ó yọrí','Pending':'Ó ń dúró','Failed':'Ó kùnà','Processing':'Ń ṣiṣẹ́','Start Live Chat':'Bẹ̀rẹ̀ Ìjíròrò','My Conversations':'Àwọn Ìjíròrò Mi','Frequently Asked Questions':'Àwọn Ìbéèrè Tí A Máa Ń Béèrè','Contact Information':'Alaye Ìkànsí','Support Center':'Ilé Atilẹyin','How can we help you today?':'Báwo ni a ṣe lè ràn ọ́ lọ́wọ́ lónìí?','Transfer':'Fi Owo Ránṣẹ́','Referral History':'Itan Ìkànsí','Registered Devices':'Àwọn Ẹ̀rọ Tí A Forúkọsílẹ̀','Login Security':'Aabo Wíwọlé','Security Activity':'Iṣẹ́ Aabo','Change Password':'Yí Ọ̀rọ̀ Aṣínà Padà','Change Transaction PIN':'Yí PIN Iṣowo Padà'}};
+const lang=()=>localStorage.getItem('lang')||'en';
+function trDom(root){const d=DICT[lang()];if(!d||typeof NodeFilter=='undefined'||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&d[t])n.nodeValue=n.nodeValue.replace(t,d[t])}}
+if(typeof MutationObserver!='undefined'&&document.body)new MutationObserver(()=>trDom(document.body)).observe(document.body,{childList:true,subtree:true});
+function setLang(k){localStorage.setItem('lang',k);render()}
+async function npLoad(){try{const n=await api('/api/settings/notifications'),L={transactions:'Transactions and purchases',wallet:'Deposits and wallet',transfers:'Transfers',referral:'Referral rewards',support:'Support replies'};S.np=n;if($('np'))$('np').innerHTML=Object.entries(L).map(([k,l])=>`<div class="kv"><span>${l}</span><button class="chip2" onclick="npSet('${k}',${!n[k]})">${n[k]?'On':'Off'}</button></div>`).join('')+'<div class="sub">Security alerts are always sent.</div>'}catch(e){if($('np'))$('np').innerHTML=errCard(e.message)}}
+async function npSet(k,v){await api('/api/settings/notifications',{...S.np,[k]:v});npLoad()}
+PG.set=()=>{const p=prefs(),lg=lang(),opt=(k,l)=>`<div class="seg">${l.map(([v,t])=>`<button class="${p[k]==v?'on':''}" onclick="setPref('${k}',${JSON.stringify(v)})">${t}</button>`).join('')}</div>`;
+ shell('Settings','Saved on this phone',`<div class="card"><h3>Appearance & Theme</h3>${opt('theme',[['light','Light'],['dark','Dark'],['system','System']])}</div><div class="card"><h3>Display & Accessibility</h3><label>Text size</label>${opt('text',[['small','Small'],['normal','Normal'],['large','Large']])}<label>Reduce motion</label>${opt('motion',[[false,'Off'],[true,'On']])}</div>
+ <div class="card"><h3>Language</h3><div class="seg">${Object.entries(LANGS).map(([k,v])=>`<button class="${lg==k?'on':''}" onclick="setLang('${k}')">${v}</button>`).join('')}</div><div class="sub" style="margin-top:6px">Menus, Home, Profile and Settings are translated. More screens will follow.</div></div><div class="card"><h3>Notification Preferences</h3><div id="np"><div class="sk"></div></div></div>
+ <div class="card"><h3>App Information</h3>${kv('App','ICEsub')}${kv('Version','2.1')}${kv('Currency','Ghana Cedi (GH₵)')}</div><div class="card"><h3>Data & Storage</h3><div id="stg" class="sub">Checking...</div><button class="btn gh" style="margin-top:8px" onclick="clearCache()">Clear temporary data</button></div>`);
+ npLoad();if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{if($('stg'))$('stg').textContent='This app is using about '+((e.usage||0)/1048576).toFixed(1)+' MB on this phone.'}).catch(()=>{});else if($('stg'))$('stg').textContent='Storage details are not available on this browser.'};
+// ---------- money flows ----------
+const pinField='<label>Transaction PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">';
+function paintFund(r){const a=r.account,c=(l,v)=>v?`<div class="kv cp"><span>${l}</span><b>${esc(v)}</b><button class="chip2" data-v="${esc(v)}" onclick="navigator.clipboard.writeText(this.dataset.v).then(()=>toast('Copied'))">Copy</button></div>`:'';
+ $('fw').innerHTML=a?`<div class="sub">Transfer money to this account from any bank or mobile money app. Use the same account number every time you fund your Main Wallet.</div><div class="card" style="margin:10px 0">${c('Bank Name',a.bank)}${c('Account Name',a.acct_name)}${c('Account Number',a.acct_no)}</div><div class="sub">Your Main Wallet is credited after the payment is verified with Flutterwave. This account funds the Main Wallet only.</div>`
+ :`<div class="sub">Get your own bank account number for funding your Main Wallet. You only do this once.</div>${r.ready?'':'<div class="sub" style="color:var(--bad);margin-top:8px">Bank transfer funding is not active yet.</div>'}<div class="err" id="er"></div><button class="btn pri" ${r.ready?'':'disabled'} onclick="act(this,genAcct)">Generate Static Account Number</button>`}
+async function genAcct(){const r=await api('/api/deposit/account',{});paintFund(r);toast(r.existing?'This is your account number':'Account number generated')}
+boot();
+</script></body></html>
+<!--/ICESUB_APP-->
+
+<!--ICESUB_ADMIN-->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>ICEsub Support Dashboard</title>
+<style>
+:root{--n:#0a1a5c;--p:#e6007e;--ok:#12a150;--bad:#d93025;--bg:#eef1fb;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--n);padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1.5px solid #d4daf1;border-radius:12px;background:#fff;color:var(--n)}textarea{resize:vertical}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}small{opacity:.7}
+.btn{background:var(--n);color:#fff;border-radius:12px;padding:10px 14px;font-weight:700}.btn.pk{background:var(--p)}.btn.gh{background:#fff;color:var(--n);border:1.5px solid #d4daf1}.btn.sm{padding:6px 11px;font-size:13px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#0a1a5c,#13298a);color:#fff;padding:max(10px,env(safe-area-inset-top)) 14px 10px}
+.brand{font-weight:900;font-size:22px}.brand b{color:#ff4fa3}.top .who{flex:1;min-width:120px;font-size:13px}.top select{width:auto;padding:7px 10px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px 12px 4px}.stats div{background:#fff;border-radius:14px;padding:8px 4px;text-align:center;font-size:11.5px;font-weight:700;box-shadow:0 2px 8px #0a1a5c12}.stats strong{display:block;font-size:22px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 12px}.tabs button{padding:9px 16px;border-radius:22px;background:#fff;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px #0a1a5c12}.tabs .on{background:var(--n);color:#fff}
+.cols{display:grid;grid-template-columns:1fr;gap:12px;padding:4px 12px 12px}.cols .pane{display:none}.cols.open .lst{display:none}.cols.open .pane{display:flex}
+@media(min-width:900px){.cols{grid-template-columns:370px 1fr}.cols .pane,.cols.open .lst{display:flex}.cols .lst{display:block}.bk{display:none!important}}
+.lst h3{margin:12px 4px 6px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;opacity:.7}
+.cv{display:block;width:100%;text-align:left;background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:8px;box-shadow:0 2px 8px #0a1a5c12;border:2px solid transparent}.cv.sel{border-color:var(--p)}
+.cv b{display:flex;justify-content:space-between;gap:8px}.cv small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ub{background:var(--p);color:#fff;border-radius:10px;font-size:12px;padding:0 7px;min-width:20px;text-align:center;font-style:normal}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 9px;background:#e8ebf8}.pill.on{background:#d8f5e3;color:#0b6b37}.pill.aw,.pill.wt{background:#fff1cc;color:#8a4b00}.pill.off{background:#eceef6;color:#5a6286}.pill.act{background:#dfe8ff;color:#1d3fe0}
+.pane{background:#fff;border-radius:18px;flex-direction:column;height:calc(100vh - 200px);min-height:440px;overflow:hidden;box-shadow:0 4px 16px #0a1a5c18}
+.ph2{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #eef0fa;flex-wrap:wrap}.ph2 .t{flex:1;min-width:140px}.acts{display:flex;gap:6px;flex-wrap:wrap}
+.info{padding:10px 14px;background:#f6f8ff;border-bottom:1px solid #eef0fa;font-size:13.5px;max-height:38vh;overflow:auto}.info .kv,.card .kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.info h4{margin:10px 0 4px}
+.msgs{flex:1;overflow-y:auto;padding:12px;background:#f3f5fd}
+.m{max-width:82%;margin-bottom:10px}.m.c{margin-right:auto}.m.a{margin-left:auto;text-align:right}.m .bb{display:inline-block;text-align:left;padding:9px 12px;border-radius:14px;background:#fff;box-shadow:0 1px 5px #0a1a5c12;word-break:break-word}
+.m.a .bb{background:var(--n);color:#fff}.m.b .bb{background:#e4e8f8;color:var(--n)}.m small{display:block;margin:2px 4px;font-size:11.5px}
+.sy{text-align:center;font-size:12px;opacity:.65;margin:8px 0}.nt{background:#fff3c4;border:1px dashed #d9b400;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:13.5px}
+.ph{display:block;max-width:220px;border-radius:10px;margin-bottom:4px;background:#dfe3f3;min-height:60px}
+.cmp{border-top:1px solid #eef0fa;padding:8px 10px}.cmp .mode{display:flex;gap:6px;margin-bottom:6px}.cmp .mode button{padding:5px 12px;border-radius:14px;background:#eef0fa;font-size:13px;font-weight:700}.cmp .mode .on{background:var(--n);color:#fff}.cmp .mode .on.nt2{background:#d9b400;color:#241c00}
+.cmp .row{display:flex;gap:8px;align-items:flex-end}.cmp textarea{min-height:44px;max-height:120px}
+.card{background:#fff;border-radius:16px;padding:14px;margin:0 12px 10px;box-shadow:0 2px 8px #0a1a5c12}.wrap{padding:0 0 20px;max-width:900px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rowb{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.login{max-width:380px;margin:8vh auto;padding:0 16px}.login .card{margin:0}.seg{display:grid;grid-template-columns:1fr 1fr;background:#e3e7f7;border-radius:24px;padding:4px;margin-bottom:8px}.seg button{padding:9px;border-radius:20px;font-weight:700}.seg .on{background:var(--n);color:#fff}
+.err{color:var(--bad);font-size:13px;font-weight:700;min-height:18px;margin-top:8px}.empty{text-align:center;padding:26px 10px;opacity:.65}
+.mod{position:fixed;inset:0;background:#0a1a5c99;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}.mod>div{background:#fff;border-radius:18px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:11px 16px;border-radius:12px;z-index:30;font-weight:600;max-width:90%}
+.bn{background:#fde8e6;color:#9c1c14;padding:8px 14px;font-weight:700;font-size:13px;text-align:center}
+.kin{display:flex;gap:8px;align-items:center;margin-top:6px}.kin input{flex:1}.kr{margin:12px 0}.steps{margin:8px 0 0 18px;padding:0;font-size:13.5px}.sech{margin:16px 16px 6px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;opacity:.7}.okb{background:#d8f5e3;color:#0b6b37;font-weight:700}
+</style></head><body><div id="app"></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CATS={};let A={me:null,tab:'chats',conv:null,last:0,na:0,msgs:[],notes:[],rc:{d:0,r:0},cd:null,P:null,cv:null,note:false,err:false,seen:{w:[],u:0},bl:{},ld:{}};
+const tm=ms=>new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase(),dt=ms=>ms?new Date(ms).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
+const dur=ms=>ms==null?'-':ms<60000?Math.round(ms/1000)+'s':Math.floor(ms/60000)+'m '+Math.round(ms%60000/1000)+'s';
+const newMid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+async function api(path,body){const h={'content-type':'application/json'};const key=sessionStorage.getItem('ak'),tok=localStorage.getItem('at');if(key){h['x-admin-key']=key;const em=sessionStorage.getItem('ae');if(em)h['x-admin-email']=em}else if(tok)h['x-agent-token']=tok;
+ let r;try{r=await fetch(path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}catch{throw new Error('No internet connection')}
+ const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||'Error');e.status=r.status;throw e}return d}
+function beep(){try{const c=A.ac||(A.ac=new AudioContext()),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.18)}catch{}}
+// ---------- sign in ----------
+function loginView(){A.mode=A.mode||'agent';$('app').innerHTML=`<div class="login"><div class="brand" style="color:var(--n);text-align:center;margin-bottom:12px">ice<b>sub</b> Support</div><div class="card"><div class="seg"><button class="${A.mode=='agent'?'on':''}" onclick="A.mode='agent';loginView()">Agent</button><button class="${A.mode=='admin'?'on':''}" onclick="A.mode='admin';loginView()">Super Admin</button></div>
+ ${A.mode=='agent'?`<label>Username</label><input id="lu" autocapitalize="none" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key=='Enter')signIn()">`:`<label>Admin email</label><input id="le2" type="email" autocapitalize="none" autocomplete="username"><label>Admin key</label><input id="lk" type="password" autocomplete="off" onkeydown="if(event.key=='Enter')signIn()"><small>The ADMIN_EMAIL variable and the ADMIN_KEY secret of your Worker. They stay in this browser tab only.</small>`}
+ <div class="err" id="le"></div><button class="btn pk" style="width:100%;margin-top:8px" onclick="signIn()">Sign in</button></div></div>`}
+async function signIn(){beep();$('le').textContent='';try{
+ if(A.mode=='agent'){const r=await fetch('/api/agent/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:$('lu').value,password:$('lp').value})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Error');localStorage.setItem('at',d.token);sessionStorage.removeItem('ak')}
+ else{sessionStorage.setItem('ak',$('lk').value.trim());sessionStorage.setItem('ae',$('le2').value.trim());localStorage.removeItem('at')}
+ await boot(true)}catch(e){$('le').textContent=A.mode=='admin'?'Wrong admin email or key.':e.message;if(A.mode=='admin'){sessionStorage.removeItem('ak');sessionStorage.removeItem('ae')}}}
+function logout(){A.me=null;localStorage.removeItem('at');sessionStorage.removeItem('ak');sessionStorage.removeItem('ae');document.title='ICEsub Support Dashboard';loginView()}
+async function boot(fresh){try{A.me=await api('/api/agent/me')}catch(e){A.me=null;if(fresh)throw e;return loginView()}
+ Object.assign(CATS,A.me.cats);A.fin=['finance','readonly'].includes(A.me.role);A.sup=['super','supervisor'].includes(A.me.role);A.su=A.me.role=='super';A.conv=null;if(A.fin)A.tab='finance';shell();if(!A.fin)pollLoop()}
+// ---------- shell ----------
+function shell(){const FINT=[['finance','Finance'],['exchange','Exchange'],['referral','Referral'],['fees','Fees'],['banks','Bank accounts'],['transfers','Transfers']];const tabs=A.fin?FINT:[['chats','Chats'],['agents','Agents'],...(A.sup?[['ratings','Ratings']]:[]),...(A.su?[...FINT,['integrations','Integrations'],['docs','Documents'],['faq','FAQ'],['settings','Settings'],['audit','Audit log']]:[])];
+ $('app').innerHTML=`<div class="top"><div class="brand">ice<b>sub</b></div><div class="who"><b>${esc(A.me.name)}</b><br><small style="color:#cfd6f5">${A.me.role=='super'?'Super Admin':A.me.role=='supervisor'?'Supervisor':'Support agent'}</small></div>
+ ${A.me.id&&!A.fin?`<select id="st" onchange="setStatus(this.value)"><option value="online">Online</option><option value="away">Away</option><option value="offline">Offline</option></select>`:''}<button class="btn gh sm" onclick="alerts()">Enable alerts</button><button class="btn gh sm" onclick="logout()">Sign out</button></div>
+ <div id="bn"></div><div class="stats" id="stats"></div><div class="tabs" id="tabs">${tabs.map(([k,l])=>`<button data-t="${k}" class="${A.tab==k?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('')}</div><div id="view"></div>`;
+ if($('st'))$('st').value=A.me.status||'offline';view()}
+function setTab(t){A.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));view()}
+async function setStatus(s){try{await api('/api/agent/status',{status:s});A.me.status=s;toast('Status: '+s)}catch(e){toast(e.message);$('st').value=A.me.status}}
+function alerts(){if('Notification'in window)Notification.requestPermission().then(p=>toast(p=='granted'?'Desktop alerts on':'Alerts blocked in browser settings'));else toast('This browser has no alert support');beep()}
+function view(){const v=$('view');if(A.tab=='chats'){v.innerHTML=`<div class="cols ${A.conv?'open':''}" id="cols"><div class="lst" id="lists"></div><div class="pane" id="pane"></div></div>`;paintLists();pane();A.sig='';A.sb='';paintInfo();paintChat()}
+ else if(A.tab=='agents')agentsView();else if(A.tab=='ratings')ratingsView();else if(A.tab=='faq')faqView();else if(A.tab=='settings')settingsView();else if(A.tab=='audit')auditView();else if(A.tab=='integrations')integrationsView();else if(A.tab=='finance')financeView();else if(A.tab=='referral')referralView();else if(A.tab=='fees')feesView();else if(A.tab=='banks')banksView();else if(A.tab=='transfers')transfersView();else if(A.tab=='docs')docsView();else if(A.tab=='exchange')exchangeView()}
+// ---------- live loop ----------
+async function pollLoop(){if(A.loop)return;A.loop=true;
+ while(A.me){try{const r=await api(`/api/agent/poll?conv=${A.conv||''}&after=${A.last}&na=${A.na}`);A.err=false;onPoll(r)}
+  catch(e){A.err=true;if(e.status==401){logout();break}if(e.status==404&&A.conv){A.conv=null;toast('That conversation is no longer available');if(A.tab=='chats')view()}}
+  if($('bn'))$('bn').innerHTML=A.err?'<div class="bn">Connection lost. Retrying...</div>':'';
+  await new Promise(res=>{A.wake=res;setTimeout(res,document.hidden?6000:A.conv?1800:3000)})}
+ A.loop=false}
+function onPoll(r){const P=A.P=r,s=P.stats;
+ $('stats').innerHTML=[['Active chats',s.active],['Waiting',s.waiting],['Agents online',s.online],['Resolved',s.resolved],['Closed',s.closed]].map(([l,n])=>`<div><strong>${n}</strong>${l}</div>`).join('');
+ const w=P.waiting.map(c=>c.id),un=P.active.reduce((a,c)=>a+c.unread,0);
+ if(w.some(id=>!A.seen.w.includes(id))||un>A.seen.u){beep();if(window.Notification&&Notification.permission=='granted'&&document.hidden)new Notification('ICEsub Support',{body:w.length?w.length+' customer(s) waiting':'New customer message'})}
+ A.seen={w,u:un};document.title=(P.waiting.length+un?'('+(P.waiting.length+un)+') ':'')+'ICEsub Support';
+ if(A.conv&&r.conv){A.cv=r.conv;for(const m of r.msgs){if(!A.msgs.some(x=>x.id==m.id))A.msgs.push(m);A.last=Math.max(A.last,m.id)}
+  for(const n of r.notes)if(!A.notes.some(x=>x.id==n.id)){A.notes.push(n);A.na=Math.max(A.na,n.id)}A.rc=r.conv.rc}
+ if(A.tab=='chats'){paintLists();paintChat()}}
+// ---------- chats tab ----------
+const row=(c,w)=>`<button class="cv ${A.conv==c.id?'sel':''}" onclick="openConv('${c.id}')"><b><span>${esc(c.name)}</span>${c.unread?`<i class="ub">${c.unread}</i>`:''}</b><small>${esc(CATS[c.cat]||c.cat)}${c.aname?' • '+esc(c.aname):''}</small><small>${esc(c.prev||'No messages yet')}</small><small>${w?(c.offline?'Left a message • ':'Waiting since ')+tm(c.queued):(c.closed?dt(c.closed):'Last message '+tm(c.last_msg))}</small></button>`;
+function paintLists(){const l=$('lists');if(!l||!A.P)return;const P=A.P,sec=(t,a,w)=>`<h3>${t} (${a.length})</h3>`+(a.length?a.map(c=>row(c,w)).join(''):`<div class="empty">None</div>`);
+ l.innerHTML=sec('Waiting for an agent',P.waiting,true)+sec(A.sup?'Active chats (all agents)':'My active chats',P.active)+sec(A.sup?'Recently resolved or closed':'My recent chats',P.recent)}
+function closeConv(){A.conv=null;view()}
+async function openConv(id){A.conv=id;A.last=0;A.na=0;A.msgs=[];A.notes=[];A.cd=null;A.cv=null;A.info=false;A.pmid=null;A.txnDone=0;A.sc=0;view();
+ try{A.cd=await api('/api/agent/conv?id='+id)}catch(e){toast(e.message)}paintInfo();paintChat();if(A.wake)A.wake()}
+function pane(){const p=$('pane');if(!p)return;if(!A.conv){p.innerHTML='<div class="empty" style="margin:auto">Select a conversation to start helping.</div>';return}
+ p.innerHTML=`<div class="ph2"><button class="btn gh sm bk" onclick="closeConv()">Back</button><div class="t"><b id="cn">Conversation</b><br><small id="cs"></small></div><div class="acts" id="ca"></div></div><div class="info" id="ci" hidden></div><div class="msgs" id="cm"></div>
+ <div class="cmp"><div class="mode"><button id="mr" class="on" onclick="mode(0)">Reply to customer</button><button id="mn" onclick="mode(1)">Internal note</button></div><div class="row"><button class="btn gh" onclick="$('af').click()" id="ab" aria-label="Attach image">Image</button><input type="file" id="af" accept="image/*" hidden onchange="pickImg(this)"><textarea id="ct" rows="1" placeholder="Type a reply..." oninput="typing()"></textarea><button class="btn pk" id="sd" onclick="sendReply()">Send</button></div></div>`}
+function mode(n){A.note=!!n;$('mr').className=n?'':'on';$('mn').className=n?'on nt2':'';$('ab').hidden=!!n;$('ct').placeholder=n?'Internal note (the customer never sees this)':'Type a reply...';paintChat()}
+function paintChat(){const el=$('cm');if(!el||!A.conv)return;const c=A.cv,cd=A.cd;if(!c)return;
+ $('cn').textContent=cd?cd.customer.name:'Conversation';$('cs').innerHTML=`${esc(CATS[c.cat]||c.cat)} • <span class="pill ${c.status=='active'?'act':c.status=='waiting'?'wt':'off'}">${c.status}</span>${c.human?'':' • bot only so far'}${c.typing?' • customer is typing...':''}`;
+ const b=[];if(c.status=='waiting'){if(A.me.id)b.push(`<button class="btn pk sm" onclick="doAct('accept')">Accept</button>`);if(A.sup)b.push(`<button class="btn gh sm" onclick="pickAgent('assign')">Assign</button>`)}
+ if(c.status=='active'&&c.canAct){b.push(`<button class="btn sm" onclick="doAct('close','resolved')">Resolve</button><button class="btn gh sm" onclick="doAct('close','closed')">Close</button><button class="btn gh sm" onclick="pickAgent('transfer')">Transfer</button>`);if(A.sup)b.push(`<button class="btn gh sm" onclick="pickAgent('assign')">Assign</button>`)}
+ if((c.status=='resolved'||c.status=='closed')&&A.sup)b.push(`<button class="btn pk sm" onclick="doAct('reopen')">Reopen</button>`);
+ b.push(`<button class="btn gh sm" onclick="A.info=!A.info;paintInfo()">Customer info</button>`);const sb=b.join('');if(sb!=A.sb){A.sb=sb;$('ca').innerHTML=sb}
+ const can=c.status=='active'&&c.canAct;$('ct').disabled=!can&&!A.note;$('sd').disabled=!can&&!A.note;if(!can&&!A.note)$('ct').placeholder=c.status=='waiting'?'Accept this chat to reply':'This conversation is '+c.status;
+ const all=[...A.msgs.map(m=>({...m,k:'m'})),...A.notes.map(n=>({...n,k:'note'}))].sort((a,b)=>a.created-b.created),sig=JSON.stringify([all.length,A.rc,c.status,Object.keys(A.bl).length,cd&&cd.customer.name]);
+ if(sig==A.sig)return;A.sig=sig;const near=el.scrollHeight-el.scrollTop-el.clientHeight<140;el.innerHTML=all.map(mh).join('')||'<div class="empty">No messages yet.</div>';if(near||!A.sc){el.scrollTop=el.scrollHeight;A.sc=1}loadImgs()}
+function mh(m){if(m.k=='note')return `<div class="nt"><b>Internal note • ${esc(m.an||'Super Admin')}</b><div>${esc(m.body)}</div><small>${tm(m.created)}</small></div>`;
+ if(m.who=='system')return `<div class="sy">${esc(m.body)}</div>`;const cust=m.who=='customer',nm=cust?(A.cd?A.cd.customer.name:'Customer'):m.who=='bot'?'ICEsub Support Bot':(m.an||'Super Admin')+' (shown to customer as ICEsub Support Human)';
+ let body=m.body?`<div>${esc(m.body).replace(/\n/g,'<br>')}</div>`:'';if(m.att)body=`<img class="ph" data-a="${m.att}" src="${A.bl[m.att]||''}" alt="Image">`+body;
+ const rcp=m.who=='human'?(m.id<=A.rc.r?' • Read':m.id<=A.rc.d?' • Delivered':' • Sent'):'';
+ return `<div class="m ${cust?'c':m.who=='bot'?'a b':'a'}"><small>${esc(nm)}</small><div class="bb">${body}</div><small>${tm(m.created)}${rcp}</small></div>`}
+function loadImgs(){document.querySelectorAll('img[data-a]').forEach(async im=>{const id=im.dataset.a;if(A.bl[id]){im.src=A.bl[id];return}if(A.ld[id])return;A.ld[id]=1;
+ try{const h={},key=sessionStorage.getItem('ak'),tok=localStorage.getItem('at');if(key){h['x-admin-key']=key;const em=sessionStorage.getItem('ae');if(em)h['x-admin-email']=em}else h['x-agent-token']=tok;const r=await fetch('/api/agent/file?id='+id,{headers:h});if(!r.ok)throw 0;A.bl[id]=URL.createObjectURL(await r.blob());paintChat()}catch{delete A.ld[id]}})}
+function paintInfo(){const el=$('ci');if(!el)return;el.hidden=!A.info;if(!A.info||!A.cd)return;const d=A.cd,c=d.customer;
+ el.innerHTML=`<div class="kv"><span>Customer</span><b>${esc(c.name)}</b></div><div class="kv"><span>Customer ID</span><b>${c.id}</b></div><div class="kv"><span>Phone</span><b>${esc(c.phone||'Hidden')}</b></div><div class="kv"><span>Account status</span><b>${esc(c.status)}</b></div><div class="kv"><span>Member since</span><b>${dt(c.since)}</b></div><div class="kv"><span>Topic</span><b>${esc(d.cat)}</b></div>
+ ${d.wallets?`<h4>Wallets (read-only)</h4>${d.wallets.map(w=>`<div class="kv"><span>${w.type}</span><b>GH₵ ${(w.bal/100).toFixed(2)}</b></div>`).join('')}`:''}
+ <h4>Transaction lookup</h4><div style="display:flex;gap:6px"><input id="tl" placeholder="Transaction ID" value="${esc(d.txn||'')}"><button class="btn sm" onclick="lookTxn()">Look up</button></div><div id="tr"></div>
+ ${d.rating?`<h4>Rating</h4><div>${d.rating.stars} / 5 ${esc(d.rating.comment||'')}</div>`:''}
+ <h4>Support history</h4>${d.history.length?d.history.map(h=>`<div class="kv"><span>${esc(CATS[h.cat]||h.cat)}</span><b>${h.status} • ${dt(h.created)}</b></div>`).join(''):'<small>No earlier conversations.</small>'}`;if(d.txn&&!A.txnDone){A.txnDone=1;lookTxn()}}
+async function lookTxn(){const id=$('tl').value.trim();if(!id)return;try{const t=await api(`/api/agent/txn?conv=${A.conv}&id=${encodeURIComponent(id)}`);$('tr').innerHTML=`<div class="card" style="margin:8px 0;box-shadow:none;border:1px solid #e3e7f7"><b>${esc(t.kind)}</b> ${esc(t.id)}<div class="kv"><span>Amount</span><b>GH₵ ${(t.amount/100).toFixed(2)}</b></div><div class="kv"><span>Status</span><b>${esc(t.status)}</b></div><div class="kv"><span>Provider</span><b>${esc(t.provider||'-')}</b></div><div class="kv"><span>Provider ref</span><b>${esc(t.pref||'-')}</b></div><div class="kv"><span>Date</span><b>${dt(t.created)}</b></div>${Object.entries(t.fields).map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}${t.message?`<small>${esc(t.message)}</small>`:''}</div>`}catch(e){$('tr').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+async function doAct(a,kind){try{await api('/api/agent/'+a,{conv:A.conv,kind});toast(a=='accept'?'Chat accepted':a=='close'?'Conversation '+kind:'Done');A.sb='';if(A.wake)A.wake()}catch(e){toast(e.message)}}
+async function pickAgent(kind){let list;try{list=await api('/api/agent/agents')}catch(e){return toast(e.message)}
+ const mod=document.createElement('div');mod.className='mod';mod.onclick=e=>{if(e.target===mod)mod.remove()};
+ mod.innerHTML=`<div><h3 style="margin-top:0">${kind=='assign'?'Assign to':'Transfer to'}</h3>${list.filter(a=>a.active&&a.id!=A.cv.agent_id).map(a=>{const free=a.live&&a.status=='online'&&a.open<a.max_chats;return `<button class="cv" ${free?'':'disabled'} data-id="${a.id}" style="${free?'':'opacity:.5'}"><b><span>${esc(a.name)}</span><span class="pill ${free?'on':a.live&&a.status=='away'?'aw':'off'}">${free?'Available':a.live&&a.status=='away'?'Away':a.live&&a.status=='online'?'At chat limit':'Offline'}</span></b><small>${a.open} of ${a.max_chats} chats</small></button>`}).join('')||'<div class="empty">No other agents</div>'}<button class="btn gh" style="width:100%" onclick="this.closest('.mod').remove()">Cancel</button></div>`;
+ mod.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{try{await api('/api/agent/'+kind,{conv:A.conv,to:+b.dataset.id});toast('Done');mod.remove();A.sb='';if(A.wake)A.wake()}catch(e){toast(e.message)}});document.body.appendChild(mod)}
+function typing(){if(A.note)return;const t=Date.now();if(t-(A.tt||0)>2500){A.tt=t;api('/api/agent/typing',{conv:A.conv}).catch(()=>{})}}
+async function sendReply(img){const ta=$('ct'),v=ta.value.trim();if(!v&&!img)return;$('sd').disabled=true;
+ try{if(A.note){await api('/api/agent/note',{conv:A.conv,body:v});ta.value=''}
+  else{A.pmid=A.pmid||newMid();await api('/api/agent/send',{conv:A.conv,mid:A.pmid,body:v,img:img||undefined});A.pmid=null;ta.value=''}if(A.wake)A.wake()}
+ catch(e){toast(e.message)}$('sd').disabled=false;ta.focus()}
+const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let w=im.width,h=im.height;const m=1280;if(Math.max(w,h)>m){const k=m/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>900000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}d.length>900000?rej():res(d)};im.onerror=rej;im.src=u});
+async function pickImg(i){const f=i.files[0];i.value='';if(!f)return;if(!/^image\//.test(f.type))return toast('Choose an image');try{A.pmid=newMid();await sendReply(await shrink(f))}catch{toast('Could not read that image')}}
+// ---------- agents ----------
+async function agentsView(){$('view').innerHTML='<div class="wrap" id="av"><div class="empty">Loading...</div></div>';
+ try{const l=await api('/api/agent/agents');A.agents=l;const st=a=>!a.active?['Deactivated','off']:a.live&&a.status=='online'?['Online','on']:a.live&&a.status=='away'?['Away','aw']:['Offline','off'];
+  $('av').innerHTML=(A.su?`<div class="card"><button class="btn pk" onclick="agentForm()">Create support agent</button></div>`:'')+l.map(a=>{const s=st(a);return `<div class="card"><div class="rowb"><b>${esc(a.name)}</b><span class="pill ${s[1]}">${s[0]}</span></div><small>${a.role}${a.username?' • @'+esc(a.username):''}</small>
+  <div class="two" style="margin-top:8px"><div>Open chats<br><b>${a.open} / ${a.max_chats}</b></div>${a.done!==undefined?`<div>Resolved or closed<br><b>${a.done}</b></div><div>Avg first response<br><b>${dur(a.resp)}</b></div><div>Avg rating<br><b>${a.stars?a.stars.toFixed(1)+' / 5':'-'}</b></div><div>Shift<br><b>${esc(a.shift||'-')}</b></div>`:''}</div>
+  ${A.su?`<div class="acts" style="margin-top:10px"><button class="btn gh sm" onclick="agentForm(${a.id})">Edit</button><select style="width:auto;padding:5px 8px" onchange="agentStatus(${a.id},this.value)"><option value="">Set status...</option><option value="online">Online</option><option value="away">Away</option><option value="offline">Offline</option></select></div>`:''}</div>`}).join('')||'<div class="empty">No agents yet.</div>'}catch(e){$('av').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function agentStatus(id,s){if(!s)return;try{await api('/api/agent/status',{agent:id,status:s});toast('Saved. An agent only counts as available while their own dashboard is open.');agentsView()}catch(e){toast(e.message)}}
+function agentForm(id){const a=A.agents.find(x=>x.id==id)||{},mod=document.createElement('div');mod.className='mod';
+ mod.innerHTML=`<div><h3 style="margin-top:0">${id?'Edit agent':'Create support agent'}</h3>${id?'':`<label>Username (lowercase)</label><input id="gu" autocapitalize="none">`}<label>Full name</label><input id="gn" value="${esc(a.name||'')}"><label>${id?'New password (leave empty to keep)':'Password (8+ characters)'}</label><input id="gp" type="password" autocomplete="new-password"><div class="two"><div><label>Role</label><select id="gr"><option value="agent">Support agent</option><option value="supervisor" ${a.role=='supervisor'?'selected':''}>Support Admin (supervisor)</option><option value="finance" ${a.role=='finance'?'selected':''}>Finance Admin</option><option value="readonly" ${a.role=='readonly'?'selected':''}>Read-only Admin</option></select></div><div><label>Max concurrent chats</label><input id="gm" type="number" min="1" max="20" value="${a.max_chats||3}"></div></div><label>Working shift (note)</label><input id="gs" value="${esc(a.shift||'')}" placeholder="Mon-Fri 8am-4pm">${id?`<label>Account</label><select id="ga"><option value="1">Active</option><option value="0" ${a.active===0?'selected':''}>Deactivated</option></select>`:''}<div class="err" id="ge"></div><div class="two" style="margin-top:10px"><button class="btn gh" onclick="this.closest('.mod').remove()">Cancel</button><button class="btn pk" id="gv">Save</button></div></div>`;
+ mod.querySelector('#gv').onclick=async()=>{try{await api('/api/agent/agent-save',{id,username:id?undefined:$('gu').value,name:$('gn').value,password:$('gp').value,role:$('gr').value,max_chats:$('gm').value,shift:$('gs').value,active:id?$('ga').value=='1':true});mod.remove();toast('Saved');agentsView()}catch(e){$('ge').textContent=e.message}};document.body.appendChild(mod)}
+// ---------- ratings / faq / settings / audit ----------
+async function ratingsView(){$('view').innerHTML='<div class="wrap" id="rv"></div>';try{const l=await api('/api/agent/ratings'),avg=l.length?(l.reduce((a,r)=>a+r.stars,0)/l.length).toFixed(2):'-';
+ $('rv').innerHTML=`<div class="card"><b>Average rating: ${avg} / 5</b> <small>(${l.length} ratings)</small></div>`+(l.map(r=>`<div class="card"><div class="rowb"><b>${r.stars} / 5</b><small>${dt(r.created)}</small></div><small>${esc(r.agent||'No agent')} • ${esc(r.conv)}</small><div>${esc(r.comment||'')}</div></div>`).join('')||'<div class="empty">No ratings yet.</div>')}catch(e){$('rv').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function faqView(){$('view').innerHTML='<div class="wrap" id="fv"></div>';try{const l=await api('/api/agent/faq');A.faq=l;$('fv').innerHTML=`<div class="card"><button class="btn pk" onclick="faqForm()">Add article</button><div><small>The support bot answers from these articles. Keywords help it match what customers type.</small></div></div>`+l.map(f=>`<div class="card"><div class="rowb"><b>${esc(f.q)}</b>${f.active?'':'<span class="pill off">Hidden</span>'}</div><small>${esc(f.cat)} • order ${f.sort}</small><div style="margin:6px 0">${esc(f.a)}</div><div class="acts"><button class="btn gh sm" onclick="faqForm(${f.id})">Edit</button><button class="btn gh sm" onclick="faqDel(${f.id})">Delete</button></div></div>`).join('')}catch(e){$('fv').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+function faqForm(id){const f=(A.faq||[]).find(x=>x.id==id)||{cat:'other',sort:(A.faq||[]).length},mod=document.createElement('div');mod.className='mod';
+ mod.innerHTML=`<div><h3 style="margin-top:0">${id?'Edit':'New'} FAQ article</h3><label>Question</label><input id="fqq" value="${esc(f.q||'')}"><label>Answer (shown by the bot and on the FAQ page)</label><textarea id="fqa" rows="5">${esc(f.a||'')}</textarea><label>Keywords (words customers use, separated by spaces)</label><input id="fqk" value="${esc(f.kw||'')}"><div class="two"><div><label>Topic</label><select id="fqc">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${f.cat==k?'selected':''}>${esc(v)}</option>`).join('')}</select></div><div><label>Order</label><input id="fqs" type="number" value="${f.sort||0}"></div></div><label><input type="checkbox" id="fqv" style="width:auto" ${f.active===0?'':'checked'}> Visible</label><div class="err" id="fqe"></div><div class="two" style="margin-top:10px"><button class="btn gh" onclick="this.closest('.mod').remove()">Cancel</button><button class="btn pk" id="fqb">Save</button></div></div>`;
+ mod.querySelector('#fqb').onclick=async()=>{try{await api('/api/agent/faq-save',{id,q:$('fqq').value,a:$('fqa').value,kw:$('fqk').value,cat:$('fqc').value,sort:$('fqs').value,active:$('fqv').checked});mod.remove();faqView()}catch(e){$('fqe').textContent=e.message}};document.body.appendChild(mod)}
+async function faqDel(id){if(!confirm('Delete this article?'))return;try{await api('/api/agent/faq-del',{id});faqView()}catch(e){toast(e.message)}}
+function settingsView(){const c=A.me.contact||{};$('view').innerHTML=`<div class="wrap"><div class="card"><h3 style="margin-top:0">Official contact information</h3><small>Shown to customers in Support Center. Leave a field empty to hide it.</small><label>Phone number</label><input id="sp" value="${esc(c.phone||'')}"><label>WhatsApp number (with country code)</label><input id="sw" value="${esc(c.whatsapp||'')}"><label>Email</label><input id="se" value="${esc(c.email||'')}"><label>Support hours</label><input id="sh" value="${esc(c.hours||'')}"><div class="err" id="sx"></div><button class="btn pk" onclick="saveContact()">Save</button></div></div>`}
+async function saveContact(){try{const b={phone:$('sp').value,whatsapp:$('sw').value,email:$('se').value,hours:$('sh').value};await api('/api/agent/contact',b);A.me.contact=b;toast('Saved')}catch(e){$('sx').textContent=e.message}}
+async function auditView(){$('view').innerHTML='<div class="wrap" id="uv"></div>';try{const l=await api('/api/agent/audit');$('uv').innerHTML=l.map(x=>`<div class="card"><div class="rowb"><b>${esc(x.action)}</b><small>${dt(x.created)}</small></div><small>${esc(x.actor)} ${x.target?'• '+esc(x.target):''} ${x.detail?'• '+esc(x.detail):''}</small></div>`).join('')||'<div class="empty">Nothing yet.</div>'}catch(e){$('uv').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+// ---------- Integrations: keys, webhook, admin email ----------
+const chip=(ok,t)=>`<span class="pill ${ok?'on':'off'}">${t}</span>`;
+async function integrationsView(){$('view').innerHTML='<div class="wrap" id="iv"><div class="empty">Loading...</div></div>';
+ try{const [c,ev]=await Promise.all([api('/api/admin/config'),api('/api/admin/webhooks')]);A.cfg=c;paintInt(c,ev)}catch(e){$('iv').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+function paintInt(c,ev){const fw=Object.fromEntries(c.flutterwave.map(x=>[x.k,x]));
+ const keyRow=x=>`<div class="kr"><div class="rowb"><b>${esc(x.label)}</b>${x.set?chip(1,'Saved '+esc(x.hint)+(x.source=='variable'?' (Cloudflare variable)':'')):chip(0,'Not set')}</div><div class="kin"><input id="k_${x.k}" type="password" autocomplete="off" placeholder="${x.set?'Paste a new value to replace it':'Paste the key here'}"><button class="btn sm" onclick="saveKey('${x.k}')">Save</button>${x.set&&x.source=='panel'?`<button class="btn gh sm" onclick="delKey('${x.k}')">Remove</button>`:''}</div></div>`;
+ $('iv').innerHTML=`<div class="card"><h3 style="margin:0 0 6px">Admin email</h3>${c.email_enforced?`<div class="kv"><span>ADMIN_EMAIL</span><b>${esc(c.admin_email)}</b></div><small>Super Admin sign-in needs this email and the ADMIN_KEY.</small>`:`<div class="bn" style="border-radius:10px">ADMIN_EMAIL is not set, so anyone who has the ADMIN_KEY can sign in. Add the variable ADMIN_EMAIL.</div>`}<small style="display:block;margin-top:6px">To change it, edit <b>ADMIN_EMAIL</b> under [vars] in wrangler.toml on GitHub (or in Cloudflare: your Worker, Settings, Variables and Secrets).</small></div>
+ <div class="card"><h3 style="margin:0 0 6px">Flutterwave webhook</h3><label>Webhook URL (Flutterwave sends payments here)</label><div class="kin"><input id="wh" readonly value="${esc(c.webhook)}"><button class="btn sm" onclick="cp('wh')">Copy</button></div><small>It always shows the domain you are using now (${esc(c.origin)}). If you change domain, open /admin on the new domain, copy this URL again and replace it in Flutterwave.</small>
+ <label>Secret hash ${fw.FLW_HASH.set?chip(1,'Saved '+esc(fw.FLW_HASH.hint)):chip(0,'Not set')}</label><div class="kin"><button class="btn pk sm" onclick="genHash()">Generate a new secret hash</button></div><div id="newhash"></div>
+ <ol class="steps"><li>Flutterwave Dashboard, Settings, Webhooks.</li><li>Webhook URL: paste the URL above.</li><li>Secret hash: paste the hash generated here.</li><li>Turn the webhook on and save. Payments are refused until both hashes match.</li></ol></div>
+ <div class="card"><h3 style="margin:0 0 6px">Flutterwave keys ${c.mode?chip(c.mode=='live',c.mode=='live'?'Live keys':'Test keys'):''}</h3>${keyRow(fw.FLW_SECRET)}${keyRow(fw.FLW_PUBLIC)}<div class="kin" style="margin-top:10px"><button class="btn gh sm" onclick="testFlw()">Test connection</button></div><div id="tst"></div><small>Keys are stored encrypted and are never shown again after saving.</small></div>
+ <div class="card"><h3 style="margin:0 0 6px">Static accounts (Fund Wallet)</h3><div class="kv"><span>Accounts created</span><b>${c.accounts}</b></div>${c.va_error?`<div class="bn" style="border-radius:10px;margin-top:6px">Last problem: ${esc(c.va_error.msg)} (${dt(c.va_error.at)}). If it continues, ask Flutterwave to enable GHS virtual accounts on your merchant account.</div>`:'<small>An account is created when a customer opens Fund Wallet. GHS virtual accounts must be enabled on your Flutterwave merchant account.</small>'}</div>
+ <div class="card"><h3 style="margin:0 0 6px">Provider keys</h3><small>For data, airtime, electricity and other providers. Your provider code reads them as env.NAME.</small>${c.custom.map(x=>`<div class="kr"><div class="rowb"><b>${esc(x.k)}</b>${chip(1,'Saved '+esc(x.hint))}</div><div class="kin"><button class="btn gh sm" onclick="delKey('${esc(x.k)}')">Remove</button></div></div>`).join('')}<label>Name</label><input id="pn" placeholder="e.g. DATA_PROVIDER_KEY" autocapitalize="characters"><label>Key</label><input id="pv" type="password" autocomplete="off"><div class="kin" style="margin-top:8px"><button class="btn sm" onclick="saveCustom()">Save provider key</button></div></div>
+ <div class="card"><h3 style="margin:0 0 6px">Recent webhook activity</h3>${ev.length?ev.map(e=>`<div class="kv"><span>${esc(e.event||'-')} ${esc(e.ref||'')}</span><b>${esc(e.status)}${e.note?' • '+esc(e.note):''}</b></div>`).join(''):'<small>Nothing received yet.</small>'}</div>`}
+function cp(id){const i=$(id);navigator.clipboard.writeText(i.value).then(()=>toast('Copied')).catch(()=>{i.select();toast('Select and copy it')})}
+async function saveKey(k){const v=$('k_'+k).value.trim();if(!v)return toast('Paste the key first');try{const r=await api('/api/admin/config-save',{k,v});toast(r.warn||'Saved');integrationsView()}catch(e){toast(e.message)}}
+async function saveCustom(){try{await api('/api/admin/config-save',{k:$('pn').value,v:$('pv').value});toast('Saved');integrationsView()}catch(e){toast(e.message)}}
+async function delKey(k){if(!confirm('Remove '+k+'?'))return;try{await api('/api/admin/config-del',{k});integrationsView()}catch(e){toast(e.message)}}
+async function genHash(){const has=A.cfg.flutterwave.find(x=>x.k=='FLW_HASH').set;if(has&&!confirm('This replaces the current secret hash. You must paste the new one into Flutterwave too. Continue?'))return;
+ try{const r=await api('/api/admin/config-hash',{});$('newhash').innerHTML=`<label>New secret hash (copy it now, it is shown only once)</label><div class="kin"><input id="nh" readonly value="${esc(r.hash)}"><button class="btn sm" onclick="cp('nh')">Copy</button></div>`}catch(e){toast(e.message)}}
+async function testFlw(){$('tst').innerHTML='<small>Testing...</small>';try{const r=await api('/api/admin/config-test',{});$('tst').innerHTML=`<div class="${r.ok?'okb':'bn'}" style="padding:8px 12px;border-radius:10px;margin-top:8px">${esc(r.message)}</div>`}catch(e){$('tst').innerHTML=`<div class="bn">${esc(e.message)}</div>`}}
+// ---------- Finance: manual withdrawals and deposits that need review ----------
+function ask(title,fields,run){const mod=document.createElement('div');mod.className='mod';
+ mod.innerHTML=`<div><h3 style="margin-top:0">${title}</h3>${fields.map(f=>`<label>${f.l}</label><input id="ask_${f.k}" placeholder="${f.p||''}">`).join('')}<div class="err" id="ask_e"></div><div class="two" style="margin-top:10px"><button class="btn gh" id="ask_c">Cancel</button><button class="btn pk" id="ask_o">Confirm</button></div></div>`;
+ mod.querySelector('#ask_c').onclick=()=>mod.remove();
+ mod.querySelector('#ask_o').onclick=async()=>{const v={};fields.forEach(f=>v[f.k]=mod.querySelector('#ask_'+f.k).value.trim());try{await run(v);mod.remove()}catch(e){mod.querySelector('#ask_e').textContent=e.message}};document.body.appendChild(mod)}
+const wdAct=async(id,status)=>{try{await api('/api/admin/withdrawal',{id,status});toast('Updated');financeView()}catch(e){toast(e.message)}};
+const wdPaid=id=>ask('Mark as paid',[{k:'ref',l:'Bank transfer reference',p:'The reference from your bank'}],async v=>{await api('/api/admin/withdrawal',{id,status:'paid',ref:v.ref});financeView()});
+const wdReject=id=>ask('Reject withdrawal',[{k:'note',l:'Reason (the customer will see it)'}],async v=>{await api('/api/admin/withdrawal',{id,status:'rejected',note:v.note});financeView()});
+const depAct=(ref,action)=>ask(action=='credit'?'Credit Main Wallet':'Reject deposit',[{k:'note',l:'Reason (recorded in the audit log)'}],async v=>{await api('/api/admin/deposit-review',{ref,action,note:v.note});A.tab=='exchange'?exchangeView():financeView()});
+async function financeView(){$('view').innerHTML='<div class="wrap" id="fv2"><div class="empty">Loading...</div></div>';
+ try{const [w,d]=await Promise.all([api('/api/admin/withdrawals'),api('/api/admin/deposits-review')]),closed=x=>['paid','rejected'].includes(x.status),open=w.filter(x=>!closed(x)),done=w.filter(closed).slice(0,20),g=c=>'GH₵ '+(c/100).toFixed(2);
+  const card=x=>`<div class="card"><div class="rowb"><b>${esc(x.name)}</b><span class="pill ${x.status=='paid'?'on':closed(x)?'off':'wt'}">${x.status}</span></div><small>${esc(x.phone)} • ${esc(x.id)} • ${dt(x.created)}</small><div class="two" style="margin-top:6px"><div>Requested<br><b>${g(x.amount)}</b></div><div>Fee<br><b>${g(x.fee)}</b></div><div>Send to customer<br><b>${g(x.amount-x.fee)}</b></div><div>Method<br><b>${esc(x.method)}</b></div></div><div class="kv"><span>Bank details</span><b>${esc(x.account)}</b></div>${x.payref?`<div class="kv"><span>Transfer reference</span><b>${esc(x.payref)}</b></div>`:''}${x.note?`<small>${esc(x.note)}</small>`:''}${closed(x)?'':`<div class="acts" style="margin-top:8px"><button class="btn gh sm" onclick="wdAct('${x.id}','processing')">Processing</button><button class="btn pk sm" onclick="wdPaid('${x.id}')">Mark as paid</button><button class="btn gh sm" onclick="wdReject('${x.id}')">Reject</button></div>`}</div>`;
+  $('fv2').innerHTML=`<div class="card"><b>Withdrawals are paid manually.</b><br><small>Send the money from your bank first, then press Mark as paid and enter the transfer reference. Rejecting returns the money to the customer's Exchange Wallet.</small></div><h3 class="sech">Deposits needing review (${d.length})</h3>`+(d.map(x=>`<div class="card"><div class="rowb"><b>${esc(x.name)}</b><b>${g(x.ghs)}</b></div><small>${esc(x.phone)} • ${esc(x.flw_ref||x.ref)} • ${dt(x.created)}</small><div>${esc(x.note||'')}</div><div class="acts" style="margin-top:8px"><button class="btn pk sm" onclick="depAct('${x.ref}','credit')">Credit wallet</button><button class="btn gh sm" onclick="depAct('${x.ref}','reject')">Reject</button></div></div>`).join('')||'<div class="empty">None</div>')+`<h3 class="sech">Open withdrawals (${open.length})</h3>`+(open.map(card).join('')||'<div class="empty">None</div>')+`<h3 class="sech">Recently closed</h3>`+(done.map(card).join('')||'<div class="empty">None</div>')}catch(e){$('fv2').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+// ---------- Referral management ----------
+const money=c=>'GH₵ '+((c||0)/100).toFixed(2),selO=(a,v)=>a.map(([x,l])=>`<option value="${x}" ${String(v)==x?'selected':''}>${l}</option>`).join('');
+const RSL={registered:'Registered',pending_qualification:'Pending Qualification',qualified:'Qualified',reward_pending:'Reward Pending',rewarded:'Rewarded',rejected:'Rejected'};
+async function referralView(){$('view').innerHTML='<div class="wrap" id="rf"><div class="empty">Loading...</div></div>';
+ try{const [S,st,l]=await Promise.all([api('/api/admin/referral-settings'),api('/api/admin/referral-stats'),api('/api/admin/referrals?status='+(A.rfs||'')+'&q='+encodeURIComponent(A.rfq||''))]);A.rS=S;
+  const R=(k,r)=>`<div class="two"><div><label>${k} reward type</label><select id="${k}t">${selO([['fixed','Fixed (GH₵)'],['percent','Percent of qualifying deposit']],r.type)}</select></div><div><label>Value</label><input id="${k}v" type="number" step="any" value="${r.value}"></div></div><label>Maximum reward (GH₵, 0 = no limit)</label><input id="${k}m" type="number" step="any" value="${r.max||0}">`;
+  $('rf').innerHTML=`<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><strong>${st.total}</strong>Referrals</div><div><strong>${st.qualified}</strong>Qualified</div><div><strong>${st.conversion}%</strong>Conversion</div><div><strong>${st.pending}</strong>Pending</div><div><strong>${money(st.rewards_paid)}</strong>Rewards paid</div><div><strong>${money(st.rewards_pending)}</strong>Rewards pending</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">Referral program settings</h3><label>Program</label><select id="re">${selO([['1','Enabled'],['0','Disabled']],S.enabled?1:0)}</select><label>Reward condition</label><select id="rmo">${selO([['registration','Registration only'],['deposit','Qualifying deposit'],['both','Registration and qualifying deposit']],S.mode)}</select>
+  <div class="two"><div><label>Minimum deposit (GH₵)</label><input id="rmin" type="number" step="any" value="${S.min_deposit}"></div><div><label>Deposits that count</label><select id="rru">${selO([['single','One deposit is enough'],['cumulative','Several deposits add up'],['first','Only the first deposit counts']],S.deposit_rule)}</select></div></div>
+  ${R('rr',S.referrer)}<h4 style="margin:12px 0 0">New customer reward (optional)</h4>${R('rd',S.referred)}
+  <div class="two"><div><label>Reward goes to</label><select id="rw">${selO([['main','Main Wallet'],['exchange','Exchange Wallet']],S.wallet)}</select></div><div><label>Max rewards per referrer (0 = no limit)</label><input id="rlim" type="number" value="${S.max_per_referrer}"></div></div>
+  <div class="two"><div><label>Campaign starts</label><input id="rs" type="date" value="${S.start}"></div><div><label>Campaign ends</label><input id="rend" type="date" value="${S.end}"></div></div><div class="err" id="rerr"></div><button class="btn pk" onclick="saveRef()">Save settings</button><small style="display:block;margin-top:6px">Rewards are paid only after verified deposits and are recorded in the ledger. A percentage reward needs a deposit condition.</small></div>
+  <div class="card"><h3 style="margin:0 0 6px">Top referrers</h3>${st.top.map(x=>`<div class="kv"><span>@${esc(x.referrer)} • ${x.total} referred, ${x.rewarded} rewarded</span><b>${money(x.earnings)}</b></div>`).join('')||'<small>No referrals yet.</small>'}</div>
+  <div class="card"><div class="two"><div><label>Search customer or code</label><input id="rq" value="${esc(A.rfq||'')}"></div><div><label>Status</label><select id="rst">${selO([['','All'],['registered','Registered'],['pending_qualification','Pending Qualification'],['qualified','Qualified'],['rewarded','Rewarded'],['rejected','Rejected'],['suspicious','Suspicious (needs review)']],A.rfs||'')}</select></div></div><div class="acts" style="margin-top:8px"><button class="btn sm" onclick="A.rfq=$('rq').value;A.rfs=$('rst').value;referralView()">Search</button><button class="btn gh sm" onclick="dlCsv()">Export CSV</button></div></div>
+  ${l.map(x=>`<div class="card"><div class="rowb"><b>@${esc(x.referred)} <small>(${esc(x.referred_name)})</small></b><span class="pill ${x.status=='rewarded'?'on':x.status=='rejected'?'off':'wt'}">${RSL[x.status]||x.status}</span></div><small>Referred by @${esc(x.referrer)} (${esc(x.code||'')}) • ${dt(x.registered)}</small><div class="two" style="margin-top:6px"><div>Qualified amount<br><b>${money(x.qualified_amount)}</b></div><div>Reward<br><b>${x.reward==null?'-':money(x.reward)}</b></div></div>${x.review=='pending'?`<div class="bn" style="border-radius:10px;margin-top:6px">Needs review: ${esc(x.note||'')}</div><div class="acts" style="margin-top:8px"><button class="btn pk sm" onclick="refReview(${x.id},'approve')">Approve</button><button class="btn gh sm" onclick="refReview(${x.id},'reject')">Reject</button></div>`:x.review?`<small>Review: ${esc(x.review)} ${esc(x.note||'')}</small>`:''}</div>`).join('')||'<div class="empty">No referrals match.</div>'}`
+ }catch(e){$('rf').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function saveRef(){const g=k=>({type:$(k+'t').value,value:+$(k+'v').value||0,max:+$(k+'m').value||0});
+ try{await api('/api/admin/referral-settings',{enabled:$('re').value=='1',mode:$('rmo').value,min_deposit:+$('rmin').value||0,deposit_rule:$('rru').value,referrer:g('rr'),referred:g('rd'),wallet:$('rw').value,max_per_referrer:+$('rlim').value||0,start:$('rs').value,end:$('rend').value});toast('Saved');referralView()}catch(e){$('rerr').textContent=e.message}}
+const refReview=(id,action)=>ask(action=='approve'?'Approve referral':'Reject referral',[{k:'note',l:'Reason (kept in the audit log)'}],async v=>{await api('/api/admin/referral-review',{id,action,note:v.note});referralView()});
+async function dlCsv(){try{const h={},key=sessionStorage.getItem('ak'),em=sessionStorage.getItem('ae'),tok=localStorage.getItem('at');if(key){h['x-admin-key']=key;if(em)h['x-admin-email']=em}else h['x-agent-token']=tok;const r=await fetch('/api/admin/referrals.csv',{headers:h});if(!r.ok)throw new Error('Not allowed');const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='referrals.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000)}catch(e){toast(e.message)}}
+// ---------- Fees and financial settings ----------
+async function feesView(){$('view').innerHTML='<div class="wrap" id="fe"><div class="empty">Loading...</div></div>';
+ try{const f=await api('/api/admin/fees'),r=f.wd_fee;$('fe').innerHTML=`<div class="card"><h3 style="margin:0 0 6px">Bank withdrawal fee</h3><label>Fee</label><select id="fen">${selO([['1','Enabled'],['0','Disabled']],r.enabled?1:0)}</select><div class="two"><div><label>Type</label><select id="fty">${selO([['percent','Percentage'],['fixed','Fixed (GH₵)']],r.type)}</select></div><div><label>Value (% or GH₵)</label><input id="fva" type="number" step="any" value="${r.value}"></div></div><div class="two"><div><label>Minimum fee (GH₵)</label><input id="fmi" type="number" step="any" value="${r.min||0}"></div><div><label>Maximum fee (GH₵)</label><input id="fma" type="number" step="any" value="${r.max||0}"></div></div><small>Customers see this fee before they confirm. Each withdrawal keeps the fee it was created with. Transfers to My Main Wallet and to other users are always free.</small></div>
+  <div class="card"><small>Exchange currencies, limits and fees are set in the Exchange tab.</small></div>
+  <div class="card"><h3 style="margin:0 0 6px">Bank accounts</h3><label>Withdrawals to bank accounts that are not verified</label><select id="fun">${selO([['0','Not allowed'],['1','Allowed']],f.allow_unverified_bank?1:0)}</select><div class="err" id="fer"></div><button class="btn pk" onclick="saveFees()">Save</button></div>`}catch(e){$('fe').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function saveFees(){try{await api('/api/admin/fees',{wd_fee:{enabled:$('fen').value=='1',type:$('fty').value,value:+$('fva').value||0,min:+$('fmi').value||0,max:+$('fma').value||0},allow_unverified_bank:$('fun').value=='1'});toast('Saved')}catch(e){$('fer').textContent=e.message}}
+// ---------- Bank accounts and internal transfers ----------
+async function banksView(){$('view').innerHTML='<div class="wrap" id="bv"><div class="empty">Loading...</div></div>';
+ try{const l=await api('/api/admin/bank-accounts');$('bv').innerHTML=l.map(b=>`<div class="card"><div class="rowb"><b>${esc(b.bank_name)}</b><span class="pill ${b.verified?'on':'wt'}">${b.verified?'Verified':'Not verified'}</span></div>${[['Customer',b.name+' • '+b.phone],['Account number',b.acct_no],['Account name',b.acct_name],['Added',dt(b.created)]].map(([k,v])=>`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}<div class="acts" style="margin-top:8px"><button class="btn ${b.verified?'gh':'pk'} sm" onclick="bankVerify('${b.id}',${!b.verified})">${b.verified?'Mark not verified':'Mark verified'}</button></div></div>`).join('')||'<div class="empty">No bank accounts yet.</div>'}catch(e){$('bv').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function bankVerify(id,verified){try{await api('/api/admin/bank-verify',{id,verified});banksView()}catch(e){toast(e.message)}}
+async function transfersView(){$('view').innerHTML='<div class="wrap" id="tv"><div class="empty">Loading...</div></div>';
+ try{const l=await api('/api/admin/transfers');$('tv').innerHTML=l.map(t=>`<div class="card"><div class="rowb"><b>${money(t.amount)}</b><span class="pill on">${t.status}</span></div><small>${esc(t.id)} • ${dt(t.created)} • ${t.wallet} wallet</small><div class="kv"><span>From</span><b>${esc(t.fname)} (${esc(t.fphone)})</b></div><div class="kv"><span>To</span><b>${t.kind=='self'?'Own Main Wallet':esc(t.oname)+' ('+esc(t.ophone)+')'}</b></div></div>`).join('')||'<div class="empty">No transfers yet.</div>'}catch(e){$('tv').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+// ---------- Terms and Privacy documents ----------
+async function docsView(){$('view').innerHTML='<div class="wrap" id="dc"><div class="empty">Loading...</div></div>';
+ try{const d=await api('/api/admin/docs');$('dc').innerHTML=`<div class="card"><h3 style="margin:0 0 6px">Terms & Conditions</h3><textarea id="dt1" rows="10">${esc(d.terms)}</textarea></div><div class="card"><h3 style="margin:0 0 6px">Privacy Policy</h3><textarea id="dt2" rows="10">${esc(d.privacy)}</textarea><small>Customers read these in Profile, Terms & Privacy. Write the official text here. It is shown exactly as typed.</small><div class="err" id="der"></div><button class="btn pk" onclick="saveDocs()">Save both documents</button></div>`}catch(e){$('dc').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function saveDocs(){try{await api('/api/admin/docs',{terms:$('dt1').value,privacy:$('dt2').value});toast('Saved')}catch(e){$('der').textContent=e.message}}
+// ---------- Exchange management (rates come from Flutterwave, never from Admin) ----------
+const EXC=['USD','GBP','EUR','CAD','AUD','CHF','AED','ZAR','NGN','KES','UGX','TZS','RWF','XOF','XAF'];
+async function exchangeView(){$('view').innerHTML='<div class="wrap" id="ex"><div class="empty">Loading...</div></div>';
+ try{const [S,tx]=await Promise.all([api('/api/admin/exchange-settings'),api('/api/admin/exchange-txns')]);A.exS=S;A.exR=A.exR||{};
+  const cur=c=>S.currencies[c]||{enabled:false,min:0,max:0},per=c=>(S.fee.per||{})[c]||{type:'',value:''};
+  $('ex').innerHTML=`<div class="card"><h3 style="margin:0 0 6px">Exchange service</h3><label>Exchange</label><select id="xe">${selO([['1','Open for customers'],['0','Closed']],S.enabled?1:0)}</select><small>The exchange rate is always taken from Flutterwave when a customer asks for a quote. Admin cannot type or change rates.</small></div>
+  <div class="card"><h3 style="margin:0 0 6px">Currencies</h3><div class="kin"><button class="btn gh sm" onclick="exCheck()">Check with Flutterwave</button></div><div id="exc"><small>Press the button to see which currencies Flutterwave can quote now.</small></div>
+  ${EXC.map(c=>`<div class="kr"><div class="rowb"><b>${c}</b><small id="xr_${c}">${A.exR[c]?(A.exR[c].available?'Rate: 1 '+c+' = GH₵ '+A.exR[c].rate:'No rate from Flutterwave'):''}</small></div><label style="font-weight:600"><input type="checkbox" id="xc_${c}" style="width:auto" ${cur(c).enabled?'checked':''}> Enabled for customers</label><div class="two"><div><label>Minimum (${c})</label><input id="xmi_${c}" type="number" step="any" value="${cur(c).min||0}"></div><div><label>Maximum (${c}, 0 = none)</label><input id="xma_${c}" type="number" step="any" value="${cur(c).max||0}"></div></div><div class="two"><div><label>Own fee type</label><select id="xft_${c}">${selO([['','Use the default fee'],['percent','Percentage'],['fixed','Fixed ('+c+')']],per(c).type)}</select></div><div><label>Own fee value</label><input id="xfv_${c}" type="number" step="any" value="${per(c).value}"></div></div></div>`).join('')}</div>
+  <div class="card"><h3 style="margin:0 0 6px">Exchange fee (shown to the customer before they pay)</h3><label>Fee</label><select id="xfe">${selO([['1','Enabled'],['0','Disabled']],S.fee.enabled?1:0)}</select><div class="two"><div><label>Default type</label><select id="xft">${selO([['percent','Percentage'],['fixed','Fixed (in the paying currency)']],S.fee.type)}</select></div><div><label>Default value</label><input id="xfv" type="number" step="any" value="${S.fee.value}"></div></div>
+  <label>Preview for a customer paying</label><div class="two"><div><select id="xpc">${EXC.map(c=>`<option>${c}</option>`).join('')}</select></div><div><input id="xpa" type="number" step="any" value="100" oninput="exPrev()"></div></div><div id="xpv" class="kv"></div><div class="err" id="xerr"></div><button class="btn pk" onclick="saveEx()">Save Exchange settings</button><small style="display:block;margin-top:6px">A saved fee never changes old transactions. Each quote keeps the fee it showed.</small></div>
+  <h3 class="sech">Exchange transactions (${tx.length})</h3>${tx.map(x=>`<div class="card"><div class="rowb"><b>${esc(x.name)}</b><span class="pill ${x.status=='success'?'on':x.status=='review'?'aw':x.status=='failed'?'off':'wt'}">${x.status}</span></div><small>${esc(x.phone)} • ${esc(x.ref)} • ${dt(x.created)}</small><div class="two" style="margin-top:6px"><div>Customer pays<br><b>${esc(x.pay)} ${esc(x.cur)}</b></div><div>Credited (GHS)<br><b>${money(x.ghs)}</b></div><div>Rate<br><b>${x.rate||'-'}</b></div><div>Fee<br><b>${x.fee_amt||'-'} ${esc(x.cur)}</b></div></div>${x.note?`<div class="bn" style="border-radius:10px;margin-top:6px">${esc(x.note)}</div>`:''}${x.status=='review'?`<div class="acts" style="margin-top:8px"><button class="btn pk sm" onclick="depAct('${x.ref}','credit')">Credit Exchange Wallet</button><button class="btn gh sm" onclick="depAct('${x.ref}','reject')">Reject</button></div>`:''}</div>`).join('')||'<div class="empty">No exchange payments yet.</div>'}`;exPrev()
+ }catch(e){$('ex').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
+async function exCheck(){$('exc').innerHTML='<small>Asking Flutterwave...</small>';try{const l=await api('/api/admin/exchange-check');l.forEach(x=>{A.exR[x.code]=x;if($('xr_'+x.code))$('xr_'+x.code).textContent=x.available?'Rate: 1 '+x.code+' = GH₵ '+x.rate:'No rate from Flutterwave'});$('exc').innerHTML=`<small>${l.filter(x=>x.available).length} currencies have a Flutterwave rate now. Enable only the ones your Flutterwave account can also accept as payment.</small>`;exPrev()}catch(e){$('exc').innerHTML=`<div class="bn" style="border-radius:10px">${esc(e.message)}</div>`}}
+function exPrev(){const c=$('xpc')&&$('xpc').value,a=+($('xpa')&&$('xpa').value)||0,r=A.exR&&A.exR[c];if(!$('xpv'))return;if(!r||!r.available){$('xpv').innerHTML='<small>Press "Check with Flutterwave" to preview with the live rate.</small>';return}
+ const pv=$('xft_'+c)&&$('xft_'+c).value,ty=pv||$('xft').value,va=pv?+$('xfv_'+c).value:+$('xfv').value,fee=$('xfe').value=='1'?(ty=='fixed'?va:Math.ceil(a*va)/100):0;$('xpv').innerHTML=`<span>Fee ${fee.toFixed(2)} • Total ${(a+fee).toFixed(2)} ${c}</span><b>Customer gets ${money(Math.floor(a*r.rate*100))}</b>`}
+async function saveEx(){const currencies={},per={};EXC.forEach(c=>{currencies[c]={enabled:$('xc_'+c).checked,min:+$('xmi_'+c).value||0,max:+$('xma_'+c).value||0};if($('xft_'+c).value&&$('xfv_'+c).value!=='')per[c]={type:$('xft_'+c).value,value:+$('xfv_'+c).value}});
+ try{await api('/api/admin/exchange-settings',{enabled:$('xe').value=='1',currencies,fee:{enabled:$('xfe').value=='1',type:$('xft').value,value:+$('xfv').value||0,per}});toast('Saved');exchangeView()}catch(e){$('xerr').textContent=e.message}}
+if(localStorage.getItem('at')||sessionStorage.getItem('ak'))boot();else loginView();
+</script></body></html>
+<!--/ICESUB_ADMIN-->
